@@ -1,0 +1,16 @@
+# IDE / 本地配置
+.idea/
+.vscode/
+*.iml
+
+# 本地临时文件与日志（含登录凭证，禁止入库）
+.tmp-login.json
+.tmp-style-backup/
+.screenshots/
+.mysql_*.log
+*.log
+
+# 构建产物与依赖
+target/
+node_modules/
+dist/

@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.grgbanking.wangdao.mapper.WriteMaterialMapper">
+    
+    <select id="statsStatusAndSize" resultType="com.grgbanking.wangdao.domain.param.write.material.WriteMaterialStatsDTO">
+        SELECT
+            t.id AS id,
+            COUNT(a.id) AS totalCount,
+            SUM(CASE WHEN a.material_status = 3 THEN 1 ELSE 0 END) AS successCount,
+            SUM(a.material_size) AS total_size
+        FROM
+            write_material t
+        LEFT JOIN
+            write_material a ON a.material_type = 2 AND a.path LIKE CONCAT(t.path, '%')
+        <where>
+            t.material_type = 1
+            <if test="folderIds != null and folderIds.size > 0 ">
+                AND t.id IN
+                <foreach collection="folderIds" item="item" separator="," open="(" close=")">
+                    #{item}
+                </foreach>
+            </if>
+        </where>
+        GROUP BY
+            t.id
+    </select>
+
+</mapper>

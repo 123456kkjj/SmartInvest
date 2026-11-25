@@ -1,0 +1,100 @@
+/**
+ * 本文件存放：自定义的公共组件样式
+ * @author：izengx
+ */
+
+// g-flex-card 弹性布局卡片
+@media screen and (max-width: 800px) {
+    .g-flex-card {
+        width: calc((100%) / 1);
+        min-width: calc((100%) / 1);
+        max-width: calc((100%) / 1);
+        margin-right: 0 !important;
+    }
+    .g-flex-card-half-screen {
+        width: calc((100%) / 1);
+        min-width: calc((100%) / 1);
+        max-width: calc((100%) / 1);
+        margin-right: 0 !important;
+    }
+}
+@media screen and (min-width: 800px) and (max-width: 1100px) {
+    .g-flex-card {
+        width: calc((100% - 20px) / 2);
+        min-width: calc((100% - 20px) / 2);
+        max-width: calc((100% - 20px) / 2);
+        &:nth-child(2n) {
+            margin-right: 0 !important;
+        }
+    }
+    .g-flex-card-half-screen {
+        width: calc((100%) / 1);
+        min-width: calc((100%) / 1);
+        max-width: calc((100%) / 1);
+        margin-right: 0 !important;
+    }
+}
+@media screen and (min-width: 1100px) and (max-width: 1440px) {
+    .g-flex-card {
+        width: calc((100% - 40px) / 3);
+        min-width: calc((100% - 40px) / 3);
+        max-width: calc((100% - 40px) / 3);
+        &:nth-child(3n) {
+            margin-right: 0 !important;
+        }
+    }
+    .g-flex-card-half-screen {
+        width: calc((100%) / 1);
+        min-width: calc((100%) / 1);
+        max-width: calc((100%) / 1);
+        margin-right: 0 !important;
+    }
+}
+@media screen and (min-width: 1440px) and (max-width: 1800px) {
+    .g-flex-card {
+        width: calc((100% - 60px) / 4);
+        min-width: calc((100% - 60px) / 4);
+        max-width: calc((100% - 60px) / 4);
+        &:nth-child(4n) {
+            margin-right: 0 !important;
+        }
+    }
+    .g-flex-card-half-screen {
+        width: calc((100% - 20px) / 2);
+        min-width: calc((100% - 20px) / 2);
+        max-width: calc((100% - 20px) / 2);
+        &:nth-child(2n) {
+            margin-right: 0 !important;
+        }
+    }
+}
+@media screen and (min-width: 1800px) {
+    .g-flex-card {
+        width: calc((100% - 80px) / 5);
+        min-width: calc((100% - 80px) / 5);
+        max-width: calc((100% - 80px) / 5);
+        &:nth-child(5n) {
+            margin-right: 0 !important;
+        }
+    }
+    .g-flex-card-half-screen {
+        width: calc((100% - 40px) / 3);
+        min-width: calc((100% - 40px) / 3);
+        max-width: calc((100% - 40px) / 3);
+        &:nth-child(3n) {
+            margin-right: 0 !important;
+        }
+    }
+}
+.g-flex-card-only-one {
+    width: calc((100%) / 1);
+    min-width: calc((100%) / 1);
+    max-width: calc((100%) / 1);
+    margin-right: 0 !important;
+}
+.g-content-card {
+   display: flex;
+   flex-wrap: wrap;
+   justify-content: flex-start;
+   align-content: baseline;
+}

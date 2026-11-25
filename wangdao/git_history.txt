@@ -1,0 +1,925 @@
+14d45a1|2026-09-30|wuzefan|fix: 用裁剪代替拷贝，修复格式丢失问题
+d42c196|2026-09-29|wuzefan|feat: write_doc表新增bidTemplateId字段
+a3ba174|2026-09-29|wuzefan|feat: 新增投标文件模板拷贝功能
+4b499d4|2026-09-24|wuzefan|feat: 新增支持图片、txt模板上传
+ae2e5bb|2026-09-23|wuzefan|feat: 新增PDF转HTML功能，修复模板接口
+2dc60b6|2026-09-22|wuzefan|feat: 新增招标文件正文存储
+5886ce5|2026-09-17|wuzefan|feat: 新增文件转换为PDF功能
+bfbbddc|2026-09-14|wuzefan|fix: 修复知识库文件预览失败,预览改走后端鉴权代理读取MinIO
+5aeedb7|2026-09-14|wuzefan|fix: 修复知识库文件预览接口
+d4356ad|2026-09-14|wuzefan|fix: S3客户端强制path风格寻址,修复容器内minio连接失败
+9eaf6e2|2026-09-14|wuzefan|fix: app宿主机端口改为18082避免冲突
+f83f342|2026-09-14|wuzefan|fix: 中间件改用服务器本地镜像 mysql:8/redis:6-alpine/quay.io minio
+a24723a|2026-09-14|wuzefan|ci: 修复yaml部署问题
+5cd6479|2026-09-14|wuzefan|ci: 修复yaml引号问题并新增docker-compose自动部署
+ca56eaf|2026-09-14|wuzefan|ci: 增加 docker-compose 自动部署
+9ba417a|2026-09-09|wuzefan|fix: 修复知识库文件重名问题
+a4ac254|2026-09-09|wuzefan|fix: 修复文件夹上传时路径重复问题
+8c3faba|2026-09-08|wuzefan|fix: 修复知识库元数据解析错误问题
+3da12e5|2026-09-08|wuzefan|feat: 新增知识库功能，支持知识库目录管理和知识库检索
+bb83c92|2026-09-07|wuzefan|feat: 新增图片库创建和Doc文档抽图功能
+cdfb0e2|2026-09-07|wuzefan|fix: 修复AI润色和校对功能
+c56370a|2026-09-07|wuzefan|chore: 修改环境配置
+3217891|2025-08-25|zhangliping|feat(write): 优化文章生成功能并添加新字段
+0e2d9e8|2025-08-21|ranyao|生成大纲和生产文章传递模板内容为未转换内容
+462f5af|2025-08-21|zhangliping|fix(write): 优化模板添加和更新逻辑
+66f7bc3|2025-08-21|ranyao|整合更新sql
+1990c4e|2025-08-20|立文 黄|Merge branch 'dev-zhongtian-huangliwen' into 'dev-zhongtian'
+8d738cc|2025-08-20|huangliwen|fix:修复构建错误
+661d31e|2025-08-20|立文 黄|Merge branch 'dev-zhongtian-huangliwen' into 'dev-zhongtian'
+4d7d141|2025-08-20|huangliwen|清理无用方法
+f4128a5|2025-08-20|立文 黄|Merge branch 'dev-zhongtian-huangliwen' into 'dev-zhongtian'
+ccd43b8|2025-08-20|huangliwen|清理无用方法
+320d347|2025-08-20|立文 黄|Merge branch 'dev-zhongtian-huangliwen' into 'dev-zhongtian'
+b3db27c|2025-08-20|ranyao|增加定时清理超时未完成的文档
+8e00ae1|2025-08-20|huangliwen|fix:修复编辑模板时出现解析文件过期的问题
+0acd669|2025-08-19|ranyao|文章生成参考文件去重
+353cfcc|2025-08-19|ranyao|Merge remote-tracking branch 'origin/dev-zhongtian' into dev-zhongtian
+84462e2|2025-08-19|立文 黄|Merge branch 'dev-zhongtian-huangliwen' into 'dev-zhongtian'
+1fbcbf7|2025-08-19|huangliwen|feat:灵感金句融合
+ea2ec8d|2025-08-19|ranyao|文章生成过程步骤状态优化
+9314edc|2025-08-19|ranyao|写作相关vo类归类
+5b791d4|2025-08-19|zhangliping|feat(write): 添加文章大纲功能- 在 WriteDocSaveReq 类中添加 outline 字段，用于保存文章大纲 - 在 WriteDocServiceImpl 的 updateByAI 方法中增加对大纲的处理逻辑
+52d9a0f|2025-08-19|ranyao|Merge remote-tracking branch 'origin/dev-zhongtian' into dev-zhongtian
+670ed59|2025-08-19|ranyao|文章生成步骤改造
+fbbbb01|2025-08-19|立文 黄|Merge branch 'dev-zhongtian-huangliwen' into 'dev-zhongtian'
+8a25e98|2025-08-19|huangliwen|feat:支持解析文档模式切换
+7dd77d5|2025-08-12|立文 黄|Merge branch 'dev-zhongtian-huangliwen' into 'dev-zhongtian'
+5c9bd3e|2025-08-12|huangliwen|fix:修复上传过大文档造成的插入异常错误
+90f6c16|2025-08-08|立文 黄|Merge branch 'dev-zhongtian-huangliwen' into 'dev-zhongtian'
+fd9148a|2025-08-08|huangliwen|自动构建
+0489e82|2025-08-08|zhangliping|feat(write): 新增批量删除功能并优化金句导入
+1a5ed7c|2025-08-07|立文 黄|Merge branch 'dev-zhongtian-huangliwen' into 'dev-zhongtian'
+dad22fe|2025-08-07|huangliwen|feat:模板解析更换doc2html接口
+9fbbe8c|2025-08-07|huangliwen|feat:批量删除功能
+73c6a94|2025-08-07|huangliwen|feat:批量删除功能
+972872e|2025-08-06|huangliwen|perf:优化金句导入性能
+3ff9236|2025-08-06|huangliwen|fix:修复金句批量导入时，事务失效的问题
+bb858c5|2025-08-05|立文 黄|Merge branch 'dev-zhongtian-huangliwen' into 'dev-zhongtian'
+883bbc2|2025-08-05|huangliwen|feat: 1.优化金句批量导入 2.增加金句批量删除功能 3.增加范文批量删除功能
+edee928|2025-08-05|ranyao|修改写作校对表字段长度
+eb7f157|2025-08-05|立文 黄|Merge branch 'dev-zhongtian-huangliwen' into 'dev-zhongtian'
+8492bc5|2025-08-05|huangliwen|fix:修复批量导入范文时出现的压缩编码问题
+53e8696|2025-08-05|huangliwen|Revert "fix:修复批量导入范文时出现的压缩编码问题"
+4a2f1b7|2025-08-05|huangliwen|fix:修复批量导入范文时出现的压缩编码问题
+de8d7b5|2025-08-04|zting5|单独处理我的文档正文html标签问题
+8ab56e9|2025-08-04|立文 黄|Merge branch 'dev-zhongtian-huangliwen' into 'dev-zhongtian'
+fc09aee|2025-08-04|huangliwen|fix:修复在未登录情况下，获取不到登录用户名从而导致更新数据报错的问题
+f119ea8|2025-08-01|zhangliping|fix(system): 优化用户密码更新逻辑
+3297179|2025-08-01|zhangliping|feat(system): 用户导入功能
+359dabe|2025-08-01|ranyao|素材库解析内容为空成功问题处理
+a32aa98|2025-08-01|zhangliping|fix: 更新 MinIO 服务端口
+addb040|2025-08-01|立文 黄|Merge branch 'dev-zhongtian-huangliwen' into 'dev-zhongtian'
+4cff858|2025-08-01|huangliwen|fix:修复范文向量数据库为空时，智能推荐出现的空指针错误
+662e7b7|2025-07-28|立文 黄|Merge branch 'dev-zhongtian-huangliwen' into 'dev-zhongtian'
+bc1ed5a|2025-07-28|huangliwen|feat:用户导入模板下周
+d4f0c54|2025-07-28|立文 黄|Merge branch 'dev-zhongtian-huangliwen' into 'dev-zhongtian'
+bc77745|2025-07-28|huangliwen|feat:用户批量导入
+ba3fedc|2025-07-25|立文 黄|Merge branch 'dev-zhongtian-huangliwen' into 'dev-zhongtian'
+d39ffd8|2025-07-25|huangliwen|doc:数据库字段更新
+b5b1d3d|2025-07-25|立文 黄|Merge branch 'dev-zhongtian-huangliwen' into 'dev-zhongtian'
+fbd6e16|2025-07-25|huangliwen|fix:修复AI写作步骤2的AI生成关键词存在重复推荐现象
+8af45fe|2025-07-24|ranyao|sql脚本去除问题项
+3b045cb|2025-07-24|ranyao|sql补充;文件解析状态细化
+cad1e9b|2025-07-23|ranyao|生产更新sql
+41d4934|2025-07-23|立文 黄|Merge branch 'dev-zhongtian-huangliwen' into 'dev-zhongtian'
+94ce31a|2025-07-23|huangliwen|doc:整合生产环境sql修改记录
+a6718ca|2025-07-23|立文 黄|Merge branch 'dev-zhongtian-huangliwen' into 'dev-zhongtian'
+4308209|2025-07-23|huangliwen|fix:修复编辑模板时，错误提示分类超出限制的bug
+f246c1c|2025-07-23|huangliwen|doc:更新表修改文档，删除多余表字段
+0befa73|2025-07-23|邹庭|更新 db/20250708-文档对比表.sql
+a19f7af|2025-07-23|邹庭|更新 db/prod-update/20250628-20250723_测试环境更新整合.sql
+d4f4bac|2025-07-23|ranyao|生产更新sql
+29cea30|2025-07-23|zhangliping|fix(file-parser): 优化文件解析状态管理
+7d47f71|2025-07-23|ranyao|文档解析优化回调流程
+d2218f0|2025-07-23|ranyao|文档解析增加请求响应码和回调响应码分别记录; 文档解析优化解析任务相关逻辑; 文档解析修复任务取消报错问题;
+d70e3b6|2025-07-23|zhangliping|feat(write): 优化文件解析功能并添加聊天记录检查接口
+8bbe87b|2025-07-22|ranyao|文件上传优化11
+ce3d016|2025-07-22|ranyao|文件上传优化10
+544ba47|2025-07-22|ranyao|文件上传优化9
+48df220|2025-07-22|ranyao|文件上传优化8
+fa034e1|2025-07-22|ranyao|文件上传优化7
+502d409|2025-07-22|ranyao|文件上传优化5
+cf1a4c6|2025-07-22|ranyao|文件上传优化4
+c8efe33|2025-07-22|ranyao|文件上传优化3
+032aa2a|2025-07-22|ranyao|文件上传优化2
+1b9c514|2025-07-22|ranyao|文件上传优化
+0ef174a|2025-07-22|ranyao|错误回滚代码修复
+caa9f94|2025-07-22|ranyao|文件解析回调结果异常处理3
+ff4068b|2025-07-22|ranyao|Merge remote-tracking branch 'origin/dev-zhongtian' into dev-zhongtian
+a744543|2025-07-22|ranyao|文件解析回调结果异常处理2
+f335c0c|2025-07-22|立文 黄|Merge branch 'dev-zhongtian-huangliwen' into 'dev-zhongtian'
+b510260|2025-07-22|huangliwen|feat:支持判断是否有ai助手聊天记录
+2e5170f|2025-07-22|ranyao|文件解析回调结果异常处理
+b7c0460|2025-07-22|ranyao|Merge remote-tracking branch 'origin/dev-zhongtian' into dev-zhongtian
+ebc0450|2025-07-22|ranyao|文件解析类，构建失败问题处理
+e1fb1a6|2025-07-22|zhangliping|feat(write): 优化模板接口并添加预览功能
+ba07005|2025-07-22|zhangliping|fix(dev): 更新数据库、Redis 和 MinIO 配置
+38b7610|2025-07-22|立文 黄|Merge branch 'dev-zhongtian-huangliwen' into 'dev-zhongtian'
+53a990e|2025-07-22|huangliwen|fix:修复素材库对话由于缺少文档id出现的异常
+bee9596|2025-07-21|ranyao|文件解析增加异常内容保存2
+0f0c671|2025-07-21|ranyao|文件解析增加异常内容保存
+f1d18b5|2025-07-21|立文 黄|Merge branch 'dev-zhongtian-huangliwen' into 'dev-zhongtian'
+16a9a9d|2025-07-21|huangliwen|feat:删除相关pdf预览功能
+4e4d6c5|2025-07-21|立文 黄|Merge branch 'dev-zhongtian-huangliwen' into 'dev-zhongtian'
+be2b626|2025-07-21|huangliwen|feat:预览解析内容
+b0cf8b1|2025-07-21|huangliwen|feat:删除相关预览功能
+2c46dbf|2025-07-21|huangliwen|feat:删除相关预览功能
+42b23aa|2025-07-21|zhangliping|feat(app): 添加响应模式控制- 在 WDConversationChatReq 中添加 responseMode 字段，用于指定输出模式 - 在 WDChatServiceImpl 中处理 responseMode 的默认值和使用 - 支持 streaming（流式模式）和 blocking（阻塞模式）两种响应模式
+4380205|2025-07-21|huangliwen|fix:修复引入jar包问题
+099c1e0|2025-07-21|立文 黄|Merge branch 'dev-zhongtian-huangliwen' into 'dev-zhongtian'
+785d4f8|2025-07-21|huangliwen|fix:修复引入jar包问题
+f407ef6|2025-07-21|zhangliping|feat(service): 在构建聊天请求时添加输入参数
+ae9d785|2025-07-21|ranyao|修改配置密码
+0cc7874|2025-07-18|立文 黄|Merge branch 'dev-zhongtian-huangliwen' into 'dev-zhongtian'
+96e99ad|2025-07-18|huangliwen|fix:修复本地jar包路径问题
+d932720|2025-07-18|立文 黄|Merge branch 'dev-zhongtian-huangliwen' into 'dev-zhongtian'
+cd85a5d|2025-07-18|huangliwen|Revert "Merge remote-tracking branch 'origin/dev-zhongtian' into dev-zhongtian-huangliwen"
+0405a16|2025-07-18|huangliwen|Merge remote-tracking branch 'origin/dev-zhongtian' into dev-zhongtian-huangliwen
+4ec1cc3|2025-07-18|huangliwen|fix:修复本地jar包路径问题
+87d16cb|2025-07-18|立文 黄|Revert "Merge branch 'dev-zhongtian-huangliwen' into 'dev-zhongtian'"
+a01835a|2025-07-18|立文 黄|Merge branch 'dev-zhongtian-huangliwen' into 'dev-zhongtian'
+d1c9666|2025-07-18|huangliwen|feat:支持excel文件预览
+62fb5cc|2025-07-18|huangliwen|Merge remote-tracking branch 'origin/dev-zhongtian-wzd' into dev-zhongtian-huangliwen
+b89a7c1|2025-07-18|wangzhida1|Excel文件转PDF无水印
+342439f|2025-07-18|huangliwen|feat:支持文件预览
+7afa651|2025-07-18|ranyao|异步转同步获取结果优化
+5ba232b|2025-07-18|ranyao|文件解析回调无法完成问题处理
+b3ab1e9|2025-07-18|wangzhida1|AsposePDFConvert补充
+30df9ca|2025-07-18|ranyao|文件解析失败问题
+b5de7c1|2025-07-18|wangzhida1|Merge branch 'dev-zhongtian-huangliwen' of http://code.grgbanking.com:8880/java/wangdao into dev-zhongtian-wzd
+0d342e9|2025-07-18|huangliwen|feat:ppt转pdf
+43b124f|2025-07-18|ranyao|去除文件md5校验
+485ac22|2025-07-18|huangliwen|Merge remote-tracking branch 'origin/dev-zhongtian-wzd' into dev-zhongtian-huangliwen
+7f6f17e|2025-07-18|wangzhida1|Merge branch 'dev-zhongtian-huangliwen' of http://code.grgbanking.com:8880/java/wangdao into dev-zhongtian-wzd
+3582ca9|2025-07-17|wangzhida1|文件转为pdf格式，excel文件和ppt文件无法正常转换
+6de5986|2025-07-17|huangliwen|feat:pdf预览功能
+f28a5da|2025-07-17|ranyao|Merge remote-tracking branch 'origin/dev-zhongtian' into dev-zhongtian
+d2e3f51|2025-07-17|ranyao|素材库列表上传文件夹path异常优化
+304c5c7|2025-07-17|立文 黄|Merge branch 'dev-zhongtian-huangliwen' into 'dev-zhongtian'
+eb760f2|2025-07-17|huangliwen|fix:修复ai助手历史记录没有正确保存的问题
+1b4ee71|2025-07-17|ranyao|素材库列表查询优惠
+f01bd13|2025-07-17|ranyao|用户修改密码，前端需加密
+3bee9a6|2025-07-17|ranyao|素材库重构文件大小计算，增加文件夹下进度统计2
+3dbefa6|2025-07-17|ranyao|Merge remote-tracking branch 'origin/dev-zhongtian' into dev-zhongtian
+9482c92|2025-07-17|ranyao|素材库重构文件大小计算，增加文件夹下进度统计
+36a1f28|2025-07-17|立文 黄|Merge branch 'dev-zhongtian-huangliwen' into 'dev-zhongtian'
+3ec3b95|2025-07-17|huangliwen|fix:修复ai助手历史记录没有正确保存的问题
+33d5e60|2025-07-16|立文 黄|Merge branch 'dev-zhongtian-huangliwen' into 'dev-zhongtian'
+5f9d795|2025-07-16|huangliwen|feat:模板管理功能重构，支持模板分类1对多关系
+0de6d85|2025-07-16|立文 黄|Merge branch 'dev-zhongtian-huangliwen' into 'dev-zhongtian'
+e28f4f2|2025-07-16|huangliwen|feat:模板管理功能重构，支持模板分类1对多关系
+f69fdd1|2025-07-16|ranyao|文件解析全部使用异步请求; 文章基于模板写作功能修改;
+c950f1b|2025-07-15|ranyao|文件增加路径保存
+db9ef50|2025-07-15|zhangliping|fix(write): 重构写入材料相关代码
+8b7e91e|2025-07-14|ranyao|素材库逻辑优化
+36c8d04|2025-07-14|zhangliping|feat(write): 新增模板分类关系表并优化模板相关功能
+48a8301|2025-07-14|立文 黄|Merge branch 'dev-zhongtian-huangliwen' into 'dev-zhongtian'
+f487e49|2025-07-14|huangliwen|feat:支持对单个模板进行操作
+3c4b5ef|2025-07-14|立文 黄|Merge branch 'dev-zhongtian-huangliwen' into 'dev-zhongtian'
+9ec9cd7|2025-07-14|huangliwen|feat:支持对单个模板进行操作
+947ea41|2025-07-14|zhangliping|feat(write): 添加解析重试功能
+851d20c|2025-07-14|ranyao|素材库增加重试机制
+f5b36a1|2025-07-14|zhangliping|feat(system): 新增文件解析功能
+1647510|2025-07-11|ranyao|素材库异步解析优化
+69ab951|2025-07-11|ranyao|Merge remote-tracking branch 'origin/dev-zhongtian' into dev-zhongtian
+73fd19b|2025-07-11|ranyao|文件解析流程优化
+7d50214|2025-07-11|立文 黄|Merge branch 'dev-zhongtian-huangliwen' into 'dev-zhongtian'
+92167d4|2025-07-11|huangliwen|fix:修复ai问答历史记录显示顺序不正确的问题
+bc9bae6|2025-07-11|立文 黄|Merge branch 'dev-zhongtian-huangliwen' into 'dev-zhongtian'
+8399408|2025-07-11|huangliwen|feat:ai助手新增查询历史记录功能
+5baf676|2025-07-11|ranyao|新增文件解析记录
+7095617|2025-07-10|ranyao|文章写作增加素材库/范文库支持2
+2222b75|2025-07-10|ranyao|文章写作增加素材库/范文库支持
+ec72732|2025-07-10|ranyao|文件解析功能重构3
+28e1dde|2025-07-10|zhangliping|fix(Dockerfile): 修改容器暴露端口为 8082
+2ae711f|2025-07-10|zhangliping|fix: 修改服务器端口配置
+6d63450|2025-07-10|ranyao|文件解析功能重构2
+3ce2df6|2025-07-10|ranyao|Merge remote-tracking branch 'origin/dev-zhongtian' into dev-zhongtian
+599fffe|2025-07-10|ranyao|文件解析功能重构
+3d7d238|2025-07-10|立文 黄|Merge branch 'dev-zhongtian-huangliwen' into 'dev-zhongtian'
+25092b9|2025-07-10|huangliwen|feat:素材模板解析功能
+a322af7|2025-07-10|zhangliping|feat(write): 新增公文写作素材模板解析功能
+adaf91a|2025-07-10|zhangliping|fix(wd): 优化创建会话日志输出
+1d68db0|2025-07-10|zhangliping|fix(service): 优化日志输出格式，增加请求头信息- 在创建会话、会话列表、会话详情、删除会话等接口调用中，增加请求头信息的日志输出 - 优化日志格式，使其更加统一和详细
+aecbd1d|2025-07-10|立文 黄|Merge branch 'dev-zhongtian-huangliwen' into 'dev-zhongtian'
+5786a11|2025-07-10|huangliwen|feat:新增被引用分类无法删除功能
+8dcd356|2025-07-09|ranyao|增加系统参数枚举
+3ff9721|2025-07-09|邹庭|Merge branch 'dev-zhongtian-zou' into 'dev-zhongtian'
+7e316af|2025-07-09|zting5|素材库-标签查询优化
+40609ba|2025-07-09|立文 黄|Merge branch 'dev-zhongtian-huangliwen' into 'dev-zhongtian'
+00efb94|2025-07-09|huangliwen|feat:文档解析支持结果选择md与html格式
+a11a463|2025-07-09|zhangliping|feat(write): 新增 AI 助手聊天记录保存和文档对比功能
+40067a8|2025-07-08|立文 黄|Merge branch 'dev-zhongtian-huangliwen' into 'dev-zhongtian'
+7e02873|2025-07-08|huangliwen|feat:ai助手新增查询历史记录功能
+25faf71|2025-07-08|huangliwen|perf:优化范文导入速度
+38b9e2e|2025-07-08|邹庭|Merge branch 'dev-zhongtian-zou' into 'dev-zhongtian'
+d87b99c|2025-07-08|zting5|文档对比模块开发
+9f32566|2025-07-08|张立萍|Update .gitlab-ci.yml
+3ad26be|2025-07-07|立文 黄|Merge branch 'dev-zhongtian-huangliwen' into 'dev-zhongtian'
+a69cd0d|2025-07-07|huangliwen|feat:支持范文批量导入
+39a39be|2025-07-07|立文 黄|Merge branch 'dev-zhongtian-huangliwen' into 'dev-zhongtian'
+2d66dcb|2025-07-07|huangliwen|feat:支持范文批量导入
+3bae173|2025-07-07|立文 黄|Merge branch 'dev-zhongtian-huangliwen' into 'dev-zhongtian'
+ac55f04|2025-07-07|huangliwen|feat:支持范文批量导入
+c9a0a83|2025-07-07|huangliwen|feat:支持范文批量导入
+42d864d|2025-07-04|立文 黄|Merge branch 'dev-zhongtian-huangliwen' into 'dev-zhongtian'
+6361dcd|2025-07-04|huangliwen|fix:修复范文模板按照内容模糊查询的bug
+2466b67|2025-07-04|立文 黄|Merge branch 'dev-zhongtian-huangliwen' into 'dev-zhongtian'
+f14b326|2025-07-04|huangliwen|feat:支持范文批量导入
+76842fc|2025-07-04|huangliwen|fix:修复范文模板按照内容模糊查询的bug
+26a401d|2025-07-04|立文 黄|Merge branch 'dev-zhongtian-huangliwen' into 'dev-zhongtian'
+7e0f60f|2025-07-04|huangliwen|fix:修复文档解析失败后得异常捕获问题
+b46aca8|2025-07-04|立文 黄|Merge branch 'dev-zhongtian-huangliwen' into 'dev-zhongtian'
+7940682|2025-07-04|huangliwen|fix:修复文档解析失败后得异常补货问题
+5d71844|2025-07-04|立文 黄|Merge branch 'dev-zhongtian-huangliwen' into 'dev-zhongtian'
+db2ea38|2025-07-04|huangliwen|fix:修复新增模板时可以重复新增的问题
+e6c0f4e|2025-07-03|立文 黄|Merge branch 'dev-zhongtian-huangliwen' into 'dev-zhongtian'
+3f91ec0|2025-07-03|huangliwen|feat:推荐参考文档
+9051bb6|2025-07-02|huangliwen|Merge remote-tracking branch 'origin/dev-zhongtian' into dev-zhongtian-huangliwen
+d7dd30d|2025-06-30|ranyao|素材库文件上传更改为使用url解析文件2
+f91d952|2025-06-30|ranyao|素材库文件上传更改为使用url解析文件
+9047e6b|2025-06-27|huangliwen|Revert "fix:暂时修复milvus无法连接的问题"
+9dd5079|2025-06-27|立文 黄|Merge branch 'dev-zhongtian-huangliwen' into 'dev-zhongtian'
+2300be4|2025-06-27|huangliwen|fix:暂时修复milvus无法连接的问题
+0572d75|2025-06-27|立文 黄|Merge branch 'dev-zhongtian-huangliwen' into 'dev-zhongtian'
+3c3f4cd|2025-06-27|ranyao|sql调整
+2521c12|2025-06-27|huangliwen|doc:补充milvus相关环境变量
+eccaaf5|2025-06-27|huangliwen|doc:补充milvus相关环境变量
+ddc8542|2025-06-27|ranyao|Merge branch 'rel-zhongtian' into dev-zhongtian
+6900a39|2025-06-27|ranyao|网页搜索内容无url问题处理
+8110ef9|2025-06-27|ranyao|生产更新sql补充
+a14bd11|2025-06-26|立文 黄|Merge branch 'dev-zhongtian-huangliwen' into 'dev-zhongtian'
+057e924|2025-06-26|huangliwen|feat:支持根据文件id修改文档内容
+b6fcf1b|2025-06-26|立文 黄|Merge branch 'dev-zhongtian-huangliwen' into 'dev-zhongtian'
+ca514e8|2025-06-26|huangliwen|Merge remote-tracking branch 'origin/dev-zhongtian' into dev-zhongtian-huangliwen
+7680166|2025-06-26|huangliwen|feat:支持根据文件id修改文档内容
+1713e0d|2025-06-25|ranyao|修改校对参数类型备注
+d6ff107|2025-06-25|冉尧|Merge branch 'dev-zhongtian-lin' into 'dev-zhongtian'
+b1d8a4b|2025-06-25|linzitong|素材库根节点查询，查询全部
+80d7f7a|2025-06-25|ranyao|修复多层级文件解析失败问题
+1443804|2025-06-25|ranyao|Merge remote-tracking branch 'origin/dev-zhongtian' into dev-zhongtian
+1691016|2025-06-25|ranyao|AI校对响应修改
+6477223|2025-06-24|冉尧|Merge branch 'dev-zhongtian-lin' into 'dev-zhongtian'
+0dba097|2025-06-24|linzitong|素材库增加个人隔离
+b551f89|2025-06-24|立文 黄|Merge branch 'dev-zhongtian-huangliwen' into 'dev-zhongtian'
+f02c59f|2025-06-24|huangliwen|fix:修复分类归属错误问题
+4cabb5e|2025-06-24|立文 黄|Merge branch 'dev-zhongtian-huangliwen' into 'dev-zhongtian'
+5627714|2025-06-24|huangliwen|feat:支持模板修改
+26e80e9|2025-06-24|立文 黄|Merge branch 'dev-zhongtian-huangliwen' into 'dev-zhongtian'
+3111fe7|2025-06-24|huangliwen|feat:支持模板修改
+773065c|2025-06-24|立文 黄|Merge branch 'dev-zhongtian-huangliwen' into 'dev-zhongtian'
+daa0829|2025-06-24|huangliwen|fix:修复无法存在同名二级分类的问题
+4e3efa1|2025-06-23|ranyao|Merge remote-tracking branch 'origin/dev-zhongtian' into dev-zhongtian
+24bd903|2025-06-23|ranyao|文档解析中取消报错问题优化
+bc16837|2025-06-23|立文 黄|Merge branch 'dev-zhongtian-huangliwen' into 'dev-zhongtian'
+85ae527|2025-06-23|huangliwen|fix:修复灵感金句没有领导人场景时出现的空指针错误
+711227b|2025-06-23|ranyao|deepseek对话异常提示修改; 网页搜索结果推送前端去除siteName字段;
+9348293|2025-06-20|ranyao|Merge remote-tracking branch 'origin/dev-zhongtian' into dev-zhongtian
+adc75bf|2025-06-20|ranyao|悟道会话详情文件内容问题修复/字段调整
+ac01200|2025-06-20|立文 黄|Merge branch 'dev-zhongtian-huangliwen' into 'dev-zhongtian'
+1480c85|2025-06-20|huangliwen|feat:新增模板生成文档功能
+4fbc36e|2025-06-20|立文 黄|Merge branch 'dev-zhongtian-huangliwen' into 'dev-zhongtian'
+9639c0f|2025-06-20|huangliwen|refactor:重构查询分类树代码，过滤没有子树的节点
+034eac5|2025-06-20|huangliwen|feat:新增一级分类作为查询条件
+27113dc|2025-06-20|huangliwen|refactor:重构金句导入模板代码，增加示例数据
+757f6a5|2025-06-20|立文 黄|Merge branch 'dev-zhongtian-huangliwen' into 'dev-zhongtian'
+77c26a4|2025-06-20|huangliwen|Merge remote-tracking branch 'origin/dev-zhongtian' into dev-zhongtian-huangliwen
+6d5acd3|2025-06-20|huangliwen|fix:修复文档内容为空字符串时，会提示解析失败的问题
+4acd8d9|2025-06-19|立文 黄|Merge branch 'dev-zhongtian-huangliwen' into 'dev-zhongtian'
+3b8103f|2025-06-19|huangliwen|fix:修复模板导入问题，修复金句批量插入问题
+3443cc1|2025-06-19|ranyao|写作支持从素材库获取附件内容
+492a49a|2025-06-19|ranyao|增加流式超时时长
+ac22c47|2025-06-19|冉尧|Merge branch 'dev-zhongtian-lin' into 'dev-zhongtian'
+a4c9f94|2025-06-19|立文 黄|Merge branch 'dev-zhongtian-huangliwen' into 'dev-zhongtian'
+2d69548|2025-06-19|huangliwen|fix:修复范文库分页问题
+3d0406c|2025-06-19|ranyao|Merge remote-tracking branch 'origin/dev-zhongtian' into dev-zhongtian
+255ceb3|2025-06-19|ranyao|增加从素材库获取内容生成文章初步代码
+2e0a66a|2025-06-19|立文 黄|Merge branch 'dev-zhongtian-huangliwen' into 'dev-zhongtian'
+3ecab1f|2025-06-19|linzitong|素材库
+66412c4|2025-06-19|ranyao|优化问答详情查询速度
+2a65e88|2025-06-19|ranyao|悟道会话问题处理2
+761096f|2025-06-19|ranyao|悟道会话问题处理
+3197414|2025-06-19|huangliwen|feat:分类引用校验
+e2e1f83|2025-06-18|huangliwen|Merge remote-tracking branch 'origin/dev-zhongtian' into dev-zhongtian-huangliwen
+f0d2d69|2025-06-18|ranyao|助手聊天功能优化
+3a9be44|2025-06-18|huangliwen|fix:修复未传用户id时查询错误的问题
+7dc6879|2025-06-18|ranyao|Merge branch 'rel-zhongtian' into dev-zhongtian
+5b717d7|2025-06-17|ranyao|deepseek功能改造; 网页搜索博查api对接; 文件上传功能整合;
+c936b66|2025-06-17|ranyao|ci/cd修改
+d5dc790|2025-06-17|ranyao|文件解析修改
+3a1b037|2025-06-17|ranyao|Merge remote-tracking branch 'origin/dev-zhongtian' into dev-zhongtian
+f8a1ad9|2025-06-17|ranyao|Merge branch 'rel-zhogntian-0530' into dev-zhongtian
+abb5077|2025-06-17|ranyao|增加滑动验证码验证
+01e9eda|2025-06-17|立文 黄|Merge branch 'dev-zhongtian-huangliwen' into 'dev-zhongtian'
+100e08c|2025-06-17|ranyao|增加滑动验证相关代码
+3b2774a|2025-06-17|huangliwen|Merge remote-tracking branch 'origin/dev-zhongtian' into dev-zhongtian-huangliwen
+960b6f2|2025-06-17|huangliwen|fix:修复查询问题
+f6408f2|2025-06-17|ranyao|文件识别代码优化
+b7fecb5|2025-06-16|ranyao|写作AI助手功能更新
+4583a65|2025-06-13|huangliwen|feat:封装milvus；新增调用嵌入，重排功能；新增灵感金句功能
+2d54d5c|2025-06-13|huangliwen|Merge remote-tracking branch 'origin/dev-zhongtian' into dev-zhongtian-huangliwen
+6314871|2025-06-12|冉尧|Merge branch 'dev-zhongtian-ftk-fix' into 'dev-zhongtian'
+6df3ecd|2025-06-12|futikang|ftk-add:修改请求URL & 增加错误信息反馈
+6cfbf24|2025-06-12|ranyao|算法校对参数内容调整
+c4de834|2025-06-12|ranyao|算法校对响应内容优化
+c4eeabd|2025-06-12|ranyao|新增写作AI助手功能; 新增文件校对配置功能;
+976150f|2025-06-12|冉尧|Merge branch 'dev-zhongtian-ftk-fix' into 'dev-zhongtian'
+4651121|2025-06-12|ranyao|悟道聊天优化
+3a21bbc|2025-06-11|futikang|ftk-add: 修改悟道配置保存参数校验注解 修正问题联想定义类型
+2d2c61b|2025-06-11|futikang|Merge remote-tracking branch 'origin/dev-zhongtian' into dev-zhongtian-ftk-fix
+131e368|2025-06-11|ranyao|悟道聊天功能优化;
+a75a14d|2025-06-11|futikang|Merge branch 'refs/heads/dev-zhongtian' into dev-zhongtian-ftk-fix
+834aa37|2025-06-11|huangliwen|Merge remote-tracking branch 'origin/dev-zhongtian' into dev-zhongtian-huangliwen
+b411d45|2025-06-11|huangliwen|refactor:重构金句用户收藏关系部分代码
+8dae55f|2025-06-11|huangliwen|feat:模板库前台功能
+5ba58fa|2025-06-11|huangliwen|feat:范文库前台功能
+f5f1169|2025-06-11|冉尧|Merge branch 'dev-zhongtian-ftk-fix' into 'dev-zhongtian'
+c6ce0b8|2025-06-11|futikang|ftk-add: 修改悟道问答 & 悟道评价请求路径 修复请求参数校验异常【configId】 会话详情新增评价反馈内容
+73c8e1d|2025-06-10|冉尧|Merge branch 'dev-zhongtian-ftk-fix' into 'dev-zhongtian'
+b00b7e6|2025-06-10|huangliwen|refactor:重构模板后台管理部分代码
+a6e7972|2025-06-10|huangliwen|feat:金句库前台功能
+f312b47|2025-06-10|futikang|ftk-add: 新增悟道应用聊天反馈表SQL 新增悟道应用问答反馈 & 分页查询接口 分离远程调用获取推荐问题为单独方法
+565ed4b|2025-06-10|huangliwen|feat:模板库后台管理功能
+49b7037|2025-06-10|冉尧|Merge branch 'dev-zhongtian-ryan' into 'dev-zhongtian'
+1390aff|2025-06-10|ranyao|Merge branch 'dev-zhongtian' into dev-zhongtian-ryan
+09af5d6|2025-06-10|ranyao|增加缓冲区大小限制
+af9cdfe|2025-06-09|冉尧|Merge branch 'dev-zhongtian-ryan' into 'dev-zhongtian'
+caaa64a|2025-06-09|ranyao|文章校对算法接口对接;
+ba882ae|2025-06-09|ranyao|Merge branch 'dev-zhongtian' into dev-zhongtian-ryan
+5f6c403|2025-06-09|冉尧|Merge branch 'dev-zhongtian-ftk' into 'dev-zhongtian'
+fb47e88|2025-06-09|futikang|ftk-fix:修改推荐问题配置细节
+ac5b8ab|2025-06-09|futikang|ftk-add:新增悟道推荐问题配置管理
+79da3f3|2025-06-06|ranyao|Merge branch 'dev-zhongtian' into dev-zhongtian-ryan
+356d7da|2025-06-06|立文 黄|Merge branch 'dev-zhongtian-huangliwen' into 'dev-zhongtian'
+a5f1624|2025-06-06|huangliwen|feat:模板库接口定义
+996a3da|2025-06-06|huangliwen|feat:新增范文查询详情接口
+91a4cf1|2025-06-06|huangliwen|fix:修复参数验证错误
+3c04429|2025-06-06|ranyao|Merge branch 'dev-zhongtian' into dev-zhongtian-ryan
+ccf5b95|2025-06-06|ranyao|cicd文件回滚
+1a69d7a|2025-06-06|ranyao|Merge branch 'dev-zhongtian' into dev-zhongtian-ryan
+fd24628|2025-06-06|ranyao|公文写作标准openai格式对接
+ab8024a|2025-06-06|冉尧|Merge branch 'dev-zhongtian-ftk' into 'dev-zhongtian'
+8f416c6|2025-06-06|futikang|ftk-fix:恢复配置文件
+2e7c9de|2025-06-05|huangliwen|fix:修复金句不显示创建时间bug
+ccb520f|2025-06-05|huangliwen|feat:金句导入模板下载功能
+bfca7e8|2025-06-05|huangliwen|feat:范文库后台管理功能
+6f04f02|2025-06-05|huangliwen|refactor: 移除旧写作模板相关代码
+faa5fcc|2025-06-05|huangliwen|fix:修复表头校验问题
+3df7fa3|2025-06-05|futikang|ftk-fix:修改悟道推荐问题获取
+ecbf2c8|2025-06-05|huangliwen|refactor: 将字符串长度校验注解从Max改为Length
+0cc1f69|2025-06-05|马 伟城|Merge branch 'maweicheng' into 'dev-zhongtian'
+664cc26|2025-06-05|maweicheng|fix:悟道会话响应增加5分钟超时机制
+3d3b024|2025-06-04|huangliwen|Merge remote-tracking branch 'origin/dev-zhongtian' into dev-zhongtian-huangliwen
+8943d99|2025-06-04|huangliwen|feat:公文写作-金句库后台管理、分类管理功能
+591b5ce|2025-06-04|futikang|ftk-fix:新增悟道推荐问题接口
+bb58845|2025-06-04|futikang|ftk-fix:修改悟道文件上传响应描述信息
+9b072de|2025-06-04|futikang|ftk-fix:新增悟道文件上传接口
+e4fb576|2025-06-04|ranyao|Merge branch 'develop' into dev-zhongtian
+091cd6c|2025-06-03|huangliwen|feat: 初始化写作分类和金句库相关表及定义接口
+3953b51|2025-05-30|ranyao|sql脚本不错
+0dacc40|2025-05-30|ranyao|我的分页查询优化
+7ab85f0|2025-05-30|ranyao|字典新增数据
+b44ad4e|2025-05-29|ranyao|文件上传接口优化
+cff221d|2025-05-29|马 伟城|Merge branch 'maweicheng' into 'dev-zhongtian'
+2c37df8|2025-05-29|maweicheng|fix:修改本地推荐问获取问题
+c61bf50|2025-05-29|马 伟城|Merge branch 'maweicheng' into 'dev-zhongtian'
+67922a9|2025-05-29|maweicheng|fix:设置推荐问时，如果是默认配置这同步更新默认配置信息
+edb0418|2025-05-29|ranyao|文件上传接口优化
+0f9fb56|2025-05-29|ranyao|文件上传接口优化
+984c1be|2025-05-29|ranyao|文件回调接口优化
+cf234a3|2025-05-29|ranyao|文件回调接口优化
+9a9cdf9|2025-05-29|ranyao|写作文件上传优化
+885988d|2025-05-29|马 伟城|Merge branch 'maweicheng' into 'dev-zhongtian'
+033d929|2025-05-29|maweicheng|fix:出去接口判空校验
+22ff727|2025-05-28|马 伟城|Merge branch 'maweicheng' into 'dev-zhongtian'
+67629b2|2025-05-28|maweicheng|fix:配置列表增加推荐问配置方式等信息
+5685208|2025-05-28|ranyao|文章生成增加参考文档功能
+9d02e2e|2025-05-28|ranyao|增加文件标识
+4a1acf9|2025-05-28|马 伟城|Merge branch 'maweicheng' into 'dev-zhongtian'
+b84049c|2025-05-28|maweicheng|fix:修改配置自动插入id字段
+275a5f5|2025-05-27|马 伟城|Merge branch 'maweicheng' into 'dev-zhongtian'
+f8a1994|2025-05-27|maweicheng|feat:添加推荐问配置功能
+30ea46d|2025-05-27|ranyao|增加公文写作文件上传相关业务
+99c0d1b|2025-05-26|马 伟城|Merge branch 'maweicheng' into 'dev-zhongtian'
+d7e139c|2025-05-26|maweicheng|fix:修改推荐问调用逻辑
+bd9b76d|2025-05-23|ranyao|Merge branch 'dev-zhongtian' into develop
+f35a21d|2025-05-22|ranyao|问答应用功能开发
+e9ac533|2025-05-22|马 伟城|Merge branch 'maweicheng' into 'dev-zhongtian'
+1d31d6b|2025-05-22|maweicheng|feat:添加深度思考内容，推荐问和反馈内容
+400adf4|2025-05-21|ranyao|登录验证码验证优化
+f9c72c9|2025-05-20|ranyao|查询知识库分页支持查询子集助手3
+a3f2297|2025-05-20|ranyao|查询知识库分页支持查询子集助手2
+60d7b14|2025-05-20|ranyao|查询知识库分页支持查询子集助手
+396c6fc|2025-05-20|ranyao|Merge branch 'dev-zhongtian' into develop
+b26bf5a|2025-05-20|马 伟城|Merge branch 'maweicheng' into 'dev-zhongtian'
+2f1c72a|2025-05-20|maweicheng|fix:添加悟道评论表结构信息
+41fd2ae|2025-05-20|邹庭|更新.gitlab-ci.yml文件
+f9f30a8|2025-05-20|邹庭|更新.gitlab-ci.yml文件
+9ef79ac|2025-05-16|ranyao|更新写作相关sql
+5d4dd7c|2025-05-16|马 伟城|Merge branch 'maweicheng' into 'develop'
+588a926|2025-05-16|maweicheng|fix:1、去除项目启动读取默认配置逻辑
+769413a|2025-05-16|马 伟城|Merge branch 'maweicheng' into 'develop'
+e44e7ff|2025-05-16|maweicheng|fix:1、修改悟道默认配置读取方式，改成读取最初创建的配置信息 2、添加数据库表字段更新信息
+f491102|2025-05-15|马 伟城|Merge branch 'maweicheng' into 'develop'
+859cef9|2025-05-15|maweicheng|fix:修改配置查询为模糊匹配
+574a047|2025-05-15|ranyao|我的文档调整分页接口/增加批量删除
+6512b9c|2025-05-15|马 伟城|Merge branch 'maweicheng' into 'develop'
+699bb0f|2025-05-15|maweicheng|fix:添加悟道配置信息管理功能
+62f25d6|2025-05-14|马 伟城|Merge branch 'maweicheng' into 'develop'
+92b60bf|2025-05-14|maweicheng|fix:修改会话边输出边保存
+9d6df1c|2025-05-13|ranyao|助手/模型排序优化
+997e8a8|2025-05-13|ranyao|关联词算法接口增加模型编码字段
+1f7dcf3|2025-05-13|ranyao|集合助手/子助手列表排序
+62d37cd|2025-05-13|ranyao|助手保存增加序号
+7122ff0|2025-05-13|ranyao|调整助手/模型排序规则
+995ae0b|2025-05-12|ranyao|写作文档表字段修改
+b849e7a|2025-05-12|ranyao|写作文档表字段修改
+82fb49b|2025-05-10|马 伟城|Merge branch 'maweicheng' into 'develop'
+ddfe417|2025-05-10|maweicheng|fix:去掉悟道日志打印信息
+07f3ee1|2025-05-10|马 伟城|Merge branch 'maweicheng' into 'develop'
+d3fc203|2025-05-10|maweicheng|fix:打印每句响应日志
+bbc904b|2025-05-10|马 伟城|Merge branch 'maweicheng' into 'develop'
+3637568|2025-05-10|马 伟城|Merge branch 'develop' into 'maweicheng'
+f374539|2025-05-10|maweicheng|fix:修改悟道配置信息重新获取
+8fa54a4|2025-05-09|zting5|悟道参数提出来作为环境变量
+2dc8b41|2025-05-09|马 伟城|Merge branch 'maweicheng' into 'develop'
+a12d1a8|2025-05-09|maweicheng|fix:修改悟道请求key获取方式
+f805975|2025-05-09|马 伟城|Merge branch 'maweicheng' into 'develop'
+5d2cf75|2025-05-09|maweicheng|feat:添加悟道请求响应日志打印信息
+20d89a9|2025-05-09|maweicheng|feat:添加悟道请求响应日志打印信息
+ee1c048|2025-05-09|ranyao|民政助手算法接口增加模型编码参数
+ff324fb|2025-05-09|ranyao|民政助手算法接口增加模型编码参数
+d7a9ffa|2025-05-09|马 伟城|Merge branch 'maweicheng' into 'develop'
+c69be08|2025-05-09|maweicheng|feat:会话详情接口添加会话id响应
+84937fa|2025-05-09|ranyao|Merge remote-tracking branch 'origin/develop' into develop
+55ab60a|2025-05-09|ranyao|获取子助手接口增加推荐问题
+f4fde80|2025-05-09|马 伟城|Merge branch 'maweicheng' into 'develop'
+b9b7db1|2025-05-09|maweicheng|feat:修改接口返回类型
+1d13fab|2025-05-09|马 伟城|Merge branch 'maweicheng' into 'develop'
+085511b|2025-05-09|maweicheng|feat:添加悟道问答模块数据库表结构
+411078d|2025-05-09|ranyao|公文写作接口调整
+10524f6|2025-05-09|邹庭|更新.gitlab-ci.yml文件
+4b88382|2025-05-08|马 伟城|Merge branch 'maweicheng' into 'develop'
+b1066c0|2025-05-08|maweicheng|feat:添加会话详情文章信息
+ae5aa6a|2025-05-08|邹庭|更新.gitlab-ci.yml文件
+b0bb863|2025-05-08|马 伟城|Merge branch 'maweicheng' into 'develop'
+fab4c2a|2025-05-08|maweicheng|feat:添加删除会话和停止会话功能
+7353371|2025-05-07|ranyao|公文写作接口调整
+6d28526|2025-05-07|ranyao|增加集合类型助手查询接口2
+bf60b08|2025-05-07|ranyao|增加集合类型助手查询接口
+5edbd71|2025-05-07|ranyao|Merge remote-tracking branch 'origin/develop' into develop
+1e99668|2025-05-07|ranyao|公文写作接口调整
+bd74b45|2025-05-07|马 伟城|Merge branch 'maweicheng' into 'develop'
+0b67f0b|2025-05-07|maweicheng|fix:还原配置信息
+a398459|2025-05-06|ranyao|Merge remote-tracking branch 'origin/develop' into develop
+e91f23d|2025-05-06|ranyao|增加写作场景管理功能
+f3471bb|2025-05-06|马 伟城|Merge branch 'maweicheng' into 'develop'
+d902ba4|2025-05-06|maweicheng|feat：添加悟道问答相关接口功能
+76706fc|2025-05-06|ranyao|Merge branch 'hotfix-2025.05.06' into develop
+96977d9|2025-05-06|ranyao|助手支持编辑历史问题3
+3e837d2|2025-05-06|ranyao|助手支持编辑历史问题2
+44685a3|2025-05-06|ranyao|助手支持编辑历史问题
+819118b|2025-05-06|ranyao|补充公文写作文档表sql文件
+da37568|2025-04-30|ranyao|service模块分功能建包; 新版公文写作基础代码;
+cdba384|2025-04-27|ranyao|minio代理移除头X-Frame-Options
+f5ca9c5|2025-04-27|ranyao|minio代理移除头X-Frame-Options
+7d9a58b|2025-04-27|ranyao|minio代理移除头X-Frame-Options
+e27a19d|2025-04-27|ranyao|minio代理移除头X-Frame-Options
+6d2a420|2025-04-27|ranyao|minio代理移除头X-Frame-Options
+1baa213|2025-04-27|ranyao|文件上传验证优化;
+3584075|2025-04-25|ranyao|拼装请求体逻辑优化;
+092a917|2025-04-25|ranyao|助手问答增加网页搜索/文件上传/prompt生成/tokenize校验等功能;
+4bc7a34|2025-04-22|ranyao|模型增加文本风险检测
+f486c14|2025-04-22|ranyao|修复生产环境助手无法编辑问题
+e9979d1|2025-04-21|何胜|Merge branch 'feat-ftk' into 'develop'
+1885053|2025-04-21|futikang|ftk-fix:兼容旧助手数据
+e497e10|2025-04-21|符锑康|Merge branch 'feat-ftk' into 'develop'
+8a77c45|2025-04-21|futikang|ftk-fix:数据库字段修改
+48ce71f|2025-04-17|ranyao|Merge remote-tracking branch 'origin/develop' into develop
+bbbec5f|2025-04-17|ranyao|模型问答增加prompt远程生成功能
+fe0ab39|2025-04-15|何胜|Merge branch 'feat-ftk' into 'develop'
+7729865|2025-04-15|futikang|ftk-fix:民政救助助手改造
+1f5cd70|2025-04-14|符锑康|Merge branch 'feat-ftk' into 'develop'
+8604602|2025-04-14|futikang|ftk-add:新增接口字段
+b073816|2025-04-10|冉尧|Merge branch 'feat-ftk' into 'develop'
+0964440|2025-04-10|ranyao|文件上传不开启tokenize时问题修复;
+60c8073|2025-04-10|futikang|ftk-fix:修复推荐问答department错误
+6f15d22|2025-04-09|ranyao|文件上传提问问题处理;
+3b7ee66|2025-04-09|ranyao|联网搜索错误问题修复;
+d96b2fd|2025-04-09|何胜|Merge branch 'feat-ftk' into 'develop'
+9e88456|2025-04-08|futikang|ftk-fix:民政救助助手-优化
+4c131d8|2025-04-08|futikang|ftk-fix:民政救助助手改造
+c39ab2f|2025-04-08|futikang|Merge branch 'refs/heads/develop' into feat-ftk
+8cfa9d2|2025-04-07|ranyao|字典无鉴权接口调整;
+c6e2c8d|2025-04-07|ranyao|文件分页增加文件地址拼接;
+961f1a0|2025-04-07|ranyao|增加无鉴权字典列表接口;
+761745b|2025-04-07|ranyao|字典保存修改;
+9f8896e|2025-04-07|ranyao|增加文件分页查询
+2ce520e|2025-04-07|ranyao|字典增加备注;
+7fddde6|2025-04-02|futikang|Merge branch 'develop' into feat-ftk
+bb60ce6|2025-03-28|ranyao|tokenize校验功能调整;
+79cd02a|2025-03-28|ranyao|模型tokenize校验功能开发;
+99f52df|2025-03-26|ranyao|模型问答多文件上传适配;
+c608887|2025-03-20|ranyao|中台登录优化;
+f1261b4|2025-03-20|ranyao|登录错误修复;
+8e199e1|2025-03-20|ranyao|登录错误修复;
+15b0081|2025-03-20|ranyao|还原部分代码;
+0f97a26|2025-03-18|ranyao|用户保存逻辑优化;
+af0ddb4|2025-03-18|ranyao|角色权限功能整改;
+5af48b1|2025-03-17|ranyao|Merge branch 'hotfix-prod-20250317' into develop
+84e1f09|2025-03-17|ranyao|去除写作模板参数教研
+bfc6404|2025-03-14|ranyao|角色模型/助手权限改造;
+1221df5|2025-03-14|futikang|ftk-fix:新增事务注解
+eb9ede4|2025-03-13|冉尧|Merge branch 'feat-ftk' into 'develop'
+fa913a7|2025-03-13|futikang|ftk-add:新增数据库默认角色初始化
+1384bc7|2025-03-13|ranyao|写作模板表sql修改
+6089aa7|2025-03-13|冉尧|Merge branch 'feat-ftk' into 'develop'
+0f26cd5|2025-03-13|futikang|ftk-add:新增角色与助手关系；
+268f7bd|2025-03-13|futikang|ftk-feat:修改保存写作模板校验
+e6eb57b|2025-03-13|zting5|docker build 报错处理
+7542fb1|2025-03-13|ranyao|还原ci/cd文件
+9587b4c|2025-03-13|ranyao|Merge branch 'hotfix-20250311' into develop
+5841895|2025-03-13|ranyao|问答记录增加用户手机号
+fc4c63d|2025-03-12|futikang|Merge branch 'refs/heads/develop' into feat-ftk
+52685b7|2025-03-12|ranyao|写作大纲去除模型必要参数
+022505a|2025-03-12|futikang|ftk-add:新增角色助手关系表
+7ae60dc|2025-03-12|冉尧|Merge branch 'feat-ftk' into 'develop'
+ae29410|2025-03-12|ranyao|模型提问问题修复;
+51aa5d4|2025-03-12|ranyao|公文写作功能整改;
+de16870|2025-03-12|futikang|ftk-fix:新增【写作模板】更新、删除操作校验
+59d43ee|2025-03-12|futikang|ftk-add:新增【参数配置】管理
+ea02355|2025-03-12|futikang|ftk-add:新增【参数配置】管理
+c6367c2|2025-03-12|futikang|ftk-fix:修改【写作模板转换器】命名
+10625e2|2025-03-11|邹庭|更新.gitlab-ci.yml文件
+3f1b0da|2025-03-11|zting5|民政环境镜像更新
+735faa5|2025-03-11|冉尧|Merge branch 'feat-ftk' into 'develop'
+ca450c6|2025-03-11|futikang|ftk-add:新增写作模板增删改查
+5106872|2025-03-11|ranyao|Merge branch 'hotfix-20250311' into develop
+499ab4c|2025-03-11|ranyao|问答记录分页接口字段调整;
+6ed1f57|2025-03-11|ranyao|模型问答对接问题处理3
+95c8102|2025-03-11|ranyao|模型问答对接问题处理2
+c931d24|2025-03-10|ranyao|模型问答对接问题处理
+4591d5a|2025-03-10|冉尧|Merge branch 'feat-ftk' into 'develop'
+13306ac|2025-03-10|futikang|ftk-fix:删除模型权限相关
+f3b8694|2025-03-07|futikang|Merge branch 'develop' into feat-ftk
+7f6fb01|2025-03-07|futikang|新增是否展示模型列表接口
+9e79245|2025-03-07|ranyao|区分模型与助手功能管理; 算法联网搜索和文档解析接口对接; 模型问答功能开发;
+0794e1a|2025-03-06|冉尧|Merge branch 'feat-ftk' into 'develop'
+fb9aad1|2025-03-06|futikang|修改删除模型调用错误，删除模型权限校验
+9808275|2025-03-06|futikang|修改删除模型调用错误，删除模型权限校验
+6b55a5d|2025-03-05|符锑康|Merge branch 'feat-ftk' into 'develop'
+e11f540|2025-03-05|futikang|修改【问答-应用】接口路径
+331e7ef|2025-03-05|futikang|优化代码结构，完善Swagger
+f288d0e|2025-03-05|futikang|新增模型管理【模型】
+645787b|2025-03-05|futikang|修改描述信息【模型->应用】
+5647a5e|2025-03-05|futikang|修改描述信息【模型->应用】
+5672ed0|2025-03-05|邹庭|更新.gitlab-ci.yml文件
+cae9ad8|2025-03-05|邹庭|更新.gitlab-ci.yml文件
+0c7276b|2025-02-28|ranyao|文档写作增加写作停止功能;
+ab00043|2025-02-27|ranyao|增加流式回答停止功能;
+d303c21|2025-02-27|ranyao|公文写作对接优化;
+1272267|2025-02-26|ranyao|问答推流对接问题优化;
+f6e58e3|2025-02-26|ranyao|问答推流对接问题排查;
+ef18e73|2025-02-25|ranyao|问题接口区分实时响应和推流
+4afa00d|2025-02-25|ranyao|http流式推送对接优化;
+4b86785|2025-02-24|ranyao|模型表增加开屏按钮字段
+fb42ce5|2025-02-24|ranyao|恢复sse响应方式;
+c2e2b85|2025-02-24|ranyao|恢复sse响应方式;
+4ac6747|2025-02-24|ranyao|Merge branch 'refs/heads/develop' into develop-replace-sse
+40ceac5|2025-02-24|zhangguoxing|zgx-feat:1.http发送消息方式替换sse发送消息方式；
+bcd8e3c|2025-02-18|zting5|部署参数可配置化
+b8552bd|2025-02-17|ranyao|Merge remote-tracking branch 'origin/develop' into develop
+e5c0a3a|2025-02-17|ranyao|思考过程模型问答过程缺少历史记录问题修复;
+2714ef3|2025-02-14|zting5|Dockerfile优化
+82f6be2|2025-02-13|邹庭|更新.gitlab-ci.yml文件
+c8154ef|2025-02-13|zting5|dev分支添加arm镜像打包处理
+96cf263|2025-02-12|ranyao|app登录兼容username为空的情况;
+97849b7|2025-02-12|邹庭|更新.gitlab-ci.yml文件
+585d088|2025-02-11|冉尧|Merge branch 'feat-aihub' into 'develop'
+d00860d|2025-02-11|ranyao|Merge remote-tracking branch 'origin/feat-aihub' into feat-aihub
+ceecbeb|2025-02-11|ranyao|增加中台登录功能支持;
+d44e30c|2025-02-10|hsheng|新增租户相关功能
+d70298c|2025-02-08|hsheng|新增租户相关功能
+579c026|2025-02-08|邹庭|更新.gitlab-ci.yml文件
+31f7310|2025-02-07|zhangguoxing|zgx-feat:1.http发送消息方式替换sse发送消息方式；
+f961de2|2025-01-24|zhangguoxing|zgx-feat:1.http发送消息方式替换sse发送消息方式；
+9e0fb3f|2025-01-24|zhangguoxing|zgx-feat:1.http发送消息方式替换sse发送消息方式；
+a572405|2024-11-27|ranyao|角色编辑问题修复;
+008e982|2024-11-26|ranyao|知识库增加发布单位查询条件特殊查询支持; 角色增加默认角色类型;
+84f90d5|2024-11-26|ranyao|批量审批接口修改;
+401824f|2024-11-25|ranyao|问答页-知识库-发布单位，搜索要精准搜索;
+3719663|2024-11-22|ranyao|添加用户时增加默认角色功能;
+4530190|2024-11-21|chenjunqi|Merge remote-tracking branch 'origin/develop' into develop
+226a30d|2024-11-21|chenjunqi|fix：增加导出问答记录排序
+d53416e|2024-11-21|ranyao|登录日志倒序;
+dec16b7|2024-11-21|chenjunqi|Merge remote-tracking branch 'origin/develop' into develop
+9be324f|2024-11-21|chenjunqi|fix：导出问答记录限定下载1个月内数据
+ba671bd|2024-11-21|ranyao|新增获取默认模型接口2;
+9cd9b65|2024-11-21|ranyao|新增获取默认模型接口;
+6156067|2024-11-21|ranyao|补充菜单表新增是否可见字段sql;
+7487e14|2024-11-21|ranyao|登录日志登录时间格式显示错误问题修复;
+e766c1a|2024-11-21|ranyao|按用户昵称搜索保存问题修复;
+ec0a6a4|2024-11-21|ranyao|用户分页查询sql优化3;
+0f937cf|2024-11-21|chenjunqi|fix：导出用户获取
+f5d6a8c|2024-11-21|ranyao|用户分页查询sql优化2;
+20600f0|2024-11-21|ranyao|用户修改、删除增加admin账号判断; 用户分页查询sql优化;
+17886ca|2024-11-20|chenjunqi|fix：角色管理添加status状态筛选
+1a0f935|2024-11-20|chenjunqi|fix：角色管理添加status状态筛选
+2cc6597|2024-11-20|张国兴|zgx-feat:增加角色分页查询接口
+6921cfa|2024-11-19|张国兴|zgx-fix:mybatis的in条件不能为空错误修复；
+637bf86|2024-11-19|张国兴|Merge branch 'develop' of http://code.grgbanking.com:8880/java/wangdao into develop
+e1d8708|2024-11-19|张国兴|zgx-feat:1.修改查询当前用户的接口返回值；2.新增修改角色状态的接口；3.新增获取指定角色的可用菜单列表接口
+45eb02a|2024-11-19|ranyao|增加登录用户获取全部权限接口;
+3205de5|2024-11-18|张国兴|Merge branch 'develop' of http://code.grgbanking.com:8880/java/wangdao into develop
+02da5c7|2024-11-18|张国兴|zgx-feat:1.增加菜单管理功能；
+b4d7dd2|2024-11-15|何胜|Merge branch 'dev-gzx' into 'develop'
+4cc7723|2024-11-15|gaozixu|修改民政救助助手单点登录功能
+9899f59|2024-11-15|何胜|Merge branch 'dev-gzx' into 'develop'
+276101f|2024-11-15|gaozixu|删除defaults
+1ba154c|2024-11-15|gaozixu|删除import
+58c9ca3|2024-11-15|gaozixu|修改字符
+c050226|2024-11-14|gaozixu|增加民政救助助手单点登录功能
+18b52a9|2024-11-14|ranyao|增加用户数据导出功能; 用户分页查询支持按模型id查询
+80d8f73|2024-11-12|张国兴|Merge remote-tracking branch 'origin/develop' into develop
+c5289da|2024-11-12|张国兴|zgx-feat:1.增加菜单管理功能；
+67fc62b|2024-11-12|冉尧|Merge branch 'develop-tlm' into 'develop'
+a80d361|2024-11-12|ranyao|问答记录导出保存问题处理;
+4a009b8|2024-11-11|ranyao|增加用户申请批量审批; 错误日志按时间筛选无效问题修复;
+e6141c9|2024-11-07|tanliming|添加修改数据库后的sql文件
+dd48ce4|2024-11-07|冉尧|Merge branch 'develop-tlm' into 'develop'
+01d0a54|2024-11-07|tanliming|新增用户-角色关系，角色-菜单关系的查询和修改接口。
+f4f8ac4|2024-10-30|hsheng|优化兼容OA不带token登录
+e40d51a|2024-10-25|zting5|配置信息可配置
+a4e5539|2024-10-22|hsheng|兼容OA不带token登录
+cb4a106|2024-09-23|ranyao|还原GI助手代码;
+27b0433|2024-09-19|hsheng|修复历史问答内容包含[SEP]错误问题
+9104131|2024-09-12|hsheng|修复解析模型流式结果分割[SEP]错误问题
+408aabe|2024-09-12|ranyao|日志倒序查询;
+b22c3e6|2024-08-28|ranyao|法务风控模型算法接口请求增加历史记录数据;
+e776ae0|2024-08-22|ranyao|增加知识库数据导入字符长度限制; 知识库发布单位增加支持多个单位; 知识库字典自动分割多个单位的数据;
+0fc4909|2024-08-21|ranyao|修复keyword接口请求错误问题
+c83e6f7|2024-08-20|ranyao|新增ai应用登录接口;
+55604c1|2024-08-20|ranyao|Merge remote-tracking branch 'origin/develop' into develop
+abed36a|2024-08-20|ranyao|ai应用对接
+d92a137|2024-08-19|zou ting|更新.gitlab-ci.yml文件
+3ac639b|2024-08-16|冉尧|Merge branch 'develop-guanmanman' into 'develop'
+cb56f54|2024-08-16|guanmanman|gi智能模型-关键词提问新增请求类型
+3e88ae8|2024-08-13|zting5|安全检测api检测异常,模型正常返回回答
+a66a576|2024-08-12|ranyao|Merge remote-tracking branch 'origin/develop' into develop
+e52d3ac|2024-08-12|ranyao|民政助手兼容.
+ca8376b|2024-08-12|zou ting|更新.gitlab-ci.yml文件
+7fbb8b5|2024-08-09|zting5|通用大模型敏感词检测回复保存数据库
+eaea966|2024-08-09|zting5|添加敏感词检测开关
+24dafa6|2024-08-08|zting5|通用大模型添加敏感词检测
+5c3dcff|2024-08-07|zting5|add易盾文本检测功能
+895d4ab|2024-07-30|冉尧|Merge branch 'develop-guanmanman' into 'develop'
+cdae813|2024-07-30|guanmanman|Merge branch 'develop' of http://10.252.39.15:8880/java/wangdao into develop-guanmanman
+7445f63|2024-07-30|guanmanman|gi智能模型-修复历史记录表错误格式的json解析
+af1fc17|2024-07-29|冉尧|Merge branch 'develop-guanmanman' into 'develop'
+22068f6|2024-07-29|guanmanman|gi智能模型-1.过滤保存历史字段
+a3c8fb7|2024-07-26|guanmanman|Merge branch 'develop' of http://10.252.39.15:8880/java/wangdao into develop-guanmanman
+840e3be|2024-07-26|guanmanman|gi智能模型-1.历史分页查询过滤字段 2.推流方式变更全量及更改逻辑
+e7b37ca|2024-07-25|文玲玲|Merge branch 'develop-guanmanman' into 'develop'
+017d976|2024-07-25|guanmanman|gi智能模型-提问接口增加相关业务逻辑
+aaff7c4|2024-07-24|guanmanman|gi智能模型-模型新增字段sql
+8ab7e11|2024-07-24|guanmanman|gi智能模型提问接口改造
+b332539|2024-07-22|ranyao|微信小程序登录增加通用大模型
+28992c2|2024-01-12|ranyao|知识库数据导入功能优化
+0649d0b|2024-01-08|ranyao|写作记录未保存问题修改
+7174632|2024-01-03|ranyao|上传数据表sql
+7204b96|2024-01-03|ranyao|ai写作助手数据校验问题
+f7f1c2b|2023-12-28|冉尧|Merge branch 'hotfix-2023.12.28' into 'develop'
+3ccc0dc|2023-12-28|ChouTreeMan|docs: 问答文档表去除chat_id字段
+38607ab|2023-12-28|ranyao|前端日志接口无权限问题处理
+4d029a1|2023-12-28|ranyao|写作保存调试
+d111f6a|2023-12-26|ranyao|查询写作记录逻辑优化
+e4d3173|2023-12-26|ranyao|接口优化
+b3f4c2d|2023-12-26|ranyao|新增文档写作记录功能
+66e8956|2023-12-25|冉尧|Merge branch 'feat-doc-write' into 'develop'
+498f7e3|2023-12-22|ChouTreeMan|feat: 问答文档保存、查询功能测试
+410b836|2023-12-22|冉尧|Merge branch 'release-2023.12.20' into 'master'
+5910c5b|2023-12-22|ranyao|更改法务知识库排序方式
+f1b41b9|2023-12-21|ChouTreeMan|feat: 问答文档增删改查功能
+70eb63b|2023-12-22|ranyao|Merge remote-tracking branch 'origin/develop' into feat-doc-write
+2c125b1|2023-12-21|冉尧|Merge branch 'develop' into 'release-2023.12.20'
+fd9619c|2023-12-21|ranyao|cop登录功能兼容望道已有用户权限
+8718ee0|2023-12-21|ranyao|cop登录功能兼容望道已有用户权限
+2e662a3|2023-12-21|冉尧|Merge branch 'develop' into 'release-2023.12.20'
+c1614c7|2023-12-21|ranyao|cop登录功能开发
+4f476a3|2023-12-21|冉尧|Merge branch 'develop' into 'release-2023.12.20'
+2a661b8|2023-12-21|ranyao|增加第三方平台登录接口
+2c0b907|2023-12-20|冉尧|Merge branch 'release-2023.12.20' into 'master'
+04b40a5|2023-12-20|ranyao|增加跳过验证码机制
+f2c13dd|2023-12-20|ranyao|写作功能开发
+f95f719|2023-12-19|ranyao|写作、大纲接口对接
+b00e2b2|2023-12-19|ranyao|Merge remote-tracking branch 'origin/develop' into feat-doc-write
+e214ab4|2023-12-19|ranyao|多余代码简化
+5730d4f|2023-12-18|冉尧|Merge branch 'bugfix-1218' into 'develop'
+79063c1|2023-12-18|hsheng|修复解析流式问答内容出错问题
+36df58e|2023-12-15|ranyao|文档协作功能开发
+a4aed86|2023-12-14|ranyao|文档协作功能开发
+433a54a|2023-11-29|冉尧|Merge branch 'release-1.0.0' into 'master'
+e9c63c0|2023-11-24|冉尧|Merge branch 'develop' into 'release-1.0.0'
+88d418f|2023-11-24|ranyao|大模型保存接口调整2
+91c0332|2023-11-24|ranyao|大模型保存接口调整
+869c0ca|2023-11-23|ranyao|问答反馈增加是否修改答案标识
+02cce61|2023-11-23|冉尧|Merge branch 'develop' into 'release-1.0.0'
+aef4514|2023-11-21|zou ting|更新.gitlab-ci.yml文件
+0617879|2023-11-21|ranyao|模型推荐问题响应问题处理;
+b7fedbf|2023-11-17|ranyao|大模型管理增加推荐问题相关接口； 推荐问题增加领域选择功能开发;
+9cc11e3|2023-11-17|zting5|关闭swagger
+216194e|2023-11-16|ranyao|知识库数据导入功能调整
+563bdff|2023-11-15|ranyao|知识库导入、字典功能
+1d057fb|2023-11-14|ranyao|知识库功能开发2
+13d7f7f|2023-11-13|ranyao|知识库功能开发
+57ea8df|2023-10-23|he sheng|Merge branch 'fear-chat-stream' into 'develop'
+0ababee|2023-10-23|hsheng|优化sse连接过程
+7e98ba3|2023-10-19|冉尧|Merge branch 'develop' into 'release-1.0.0'
+669e91b|2023-10-17|zou ting|更新.gitlab-ci.yml文件
+b4b54f3|2023-10-16|ranyao|增加操作日志功能优化
+b77b276|2023-10-16|ranyao|增加操作日志功能
+c20dc71|2023-10-13|zou ting|更新 Dockerfile
+5eb8e51|2023-10-12|ranyao|登录日志功能优化
+d5b6831|2023-10-11|he sheng|Merge branch 'develop' into 'release-1.0.0'
+761780e|2023-10-11|he sheng|Merge branch 'fear-chat-stream' into 'develop'
+ca36dc4|2023-10-11|hsheng|修改sse连接成功后发送消息
+f340cf9|2023-10-10|ranyao|wx服务日志记录优化
+285c42d|2023-10-10|冉尧|Merge branch 'develop' into 'release-1.0.0'
+a2c0209|2023-10-10|he sheng|Merge branch 'fear-chat-stream' into 'develop'
+73a1865|2023-10-10|hsheng|修改pc端不发送消息
+36896cd|2023-10-10|冉尧|Merge branch 'develop' into 'release-1.0.0'
+2078951|2023-10-08|ranyao|新增意见反馈
+0425c51|2023-09-27|he sheng|Merge branch 'fear-chat-stream' into 'develop'
+f97a3dd|2023-09-27|hsheng|使用线程池发送连接成功消息
+e3ee25a|2023-09-26|冉尧|Merge branch 'develop' into 'release-1.0.0'
+bd693a5|2023-09-26|ranyao|微信接口调用优化
+c73fe3d|2023-09-26|冉尧|Merge branch 'develop' into 'release-1.0.0'
+6e292bb|2023-09-26|ranyao|发送订阅消息功能优化2
+478f7a3|2023-09-26|冉尧|Merge branch 'develop' into 'release-1.0.0'
+3cc102f|2023-09-26|ranyao|发送订阅消息功能优化
+ef62abb|2023-09-26|ranyao|申请审核后发送微信订阅消息
+7a80183|2023-09-26|he sheng|Merge branch 'fear-chat-stream' into 'develop'
+bda18c3|2023-09-26|hsheng|Merge branch 'develop' of http://10.252.39.15:8880/java/wangdao into fear-chat-stream
+ea0cff1|2023-09-26|hsheng|新增微信端sse连接成功后发送消息
+dc14ede|2023-09-25|冉尧|Merge branch 'develop' into 'release-1.0.0'
+bb58482|2023-09-20|冉尧|Merge branch 'fear-chat-stream' into 'develop'
+bf8c08c|2023-09-20|hsheng|新增监控sse连接，删除空闲连接，释放内存
+103e591|2023-09-19|冉尧|Merge branch 'develop' into 'release-1.0.0'
+9379895|2023-09-19|ranyao|去除websocket推送
+7fb2fd8|2023-09-19|冉尧|Merge branch 'develop' into 'release-1.0.0'
+7bee793|2023-09-19|ranyao|增加sse断开连接接口
+b074b92|2023-09-19|ranyao|sse链接优化
+a356150|2023-09-19|ranyao|sse添加移除操作
+8b705de|2023-09-18|ranyao|无需认证链接优化
+d840309|2023-09-18|ranyao|sse登录权限去除
+bc2dd25|2023-09-18|ranyao|将问答服务逻辑和问答记录管理逻辑分开
+3b46feb|2023-09-15|he sheng|Merge branch 'fear-chat-stream' into 'develop'
+523900c|2023-09-15|hsheng|去掉空回答问题
+ddfb2c2|2023-09-15|ranyao|文件代理服务优化
+1e686aa|2023-09-15|ranyao|模型管理新增推流类型
+ccfe28b|2023-09-15|ranyao|文件无法访问问题处理
+93dcc53|2023-09-14|he sheng|Merge branch 'fear-chat-stream' into 'develop'
+ca990ef|2023-09-14|hsheng|删除sse连接成功后发送消息
+d1a6e8e|2023-09-14|he sheng|Merge branch 'fear-chat-stream' into 'develop'
+0453010|2023-09-14|hsheng|新增sse连接成功后发送消息
+a1a372f|2023-09-14|he sheng|Merge branch 'fear-chat-stream' into 'develop'
+35b8570|2023-09-14|hsheng|处理流式响应截断问题
+23c291a|2023-09-14|ranyao|重置用户密码接口优化
+4b5f24c|2023-09-14|ranyao|Merge remote-tracking branch 'origin/develop' into develop
+092e2c5|2023-09-14|ting zou|查看用户名密码的接口优化
+2c24f1b|2023-09-14|ranyao|查看用户名密码的接口优化
+a6c1efa|2023-09-14|ranyao|添加admin查看和重置用户名密码的接口
+60fb71d|2023-09-14|ting zou|日志写入文件
+67c27e8|2023-09-13|he sheng|Merge branch 'fear-chat-stream' into 'develop'
+5b2dbdf|2023-09-13|hsheng|处理流式响应截断问题
+475618c|2023-09-13|ranyao|修复用户申请通过是报错问题
+dd6c0d4|2023-09-13|ranyao|去除用户状态字段，删除用户变为物理删除
+71cd9e9|2023-09-13|ranyao|登录日志无用户名错误修复
+9f9d907|2023-09-13|he sheng|Merge branch 'fear-chat-stream' into 'develop'
+8142ad0|2023-09-13|hsheng|打印每行问答流式响应内容
+b012bed|2023-09-12|ranyao|新增流式响应测试方法
+e94c8d0|2023-09-12|he sheng|Merge branch 'fear-chat-stream' into 'develop'
+97d4ecd|2023-09-12|hsheng|兼容ws和sse两种连接模式
+61f93fb|2023-09-12|he sheng|Merge branch 'fear-chat-stream' into 'develop'
+7755bca|2023-09-12|hsheng|新增websocket推流
+41567db|2023-09-12|he sheng|Merge branch 'fear-chat-stream' into 'develop'
+8669fd5|2023-09-12|hsheng|新增记录问答响应日志
+9328c63|2023-09-08|ranyao|解决审核新增用户问题
+0c3573e|2023-09-08|ranyao|用户申请功能优化
+2b31578|2023-09-08|ranyao|1.用户增加职位字段; 2.增加获取用户当前申请接口;
+fc20853|2023-09-07|he sheng|Merge branch 'fear-chat-stream' into 'develop'
+8e9d4a0|2023-09-07|hsheng|区分是否第一个响应
+6a19d50|2023-09-07|ranyao|新增用户权限初始化功能
+df17b39|2023-09-07|he sheng|Merge branch 'fear-chat-stream' into 'develop'
+c1fa534|2023-09-07|hsheng|新增webflux依赖
+7750c04|2023-09-07|he sheng|Merge branch 'fear-chat-stream' into 'develop'
+7dda97b|2023-09-07|hsheng|模式问答流式响应使用webflux
+15310d9|2023-09-07|ranyao|Merge branch 'feat-wechat' into develop
+ea0db1d|2023-09-07|ranyao|sql优化
+b258b7e|2023-09-07|he sheng|Merge branch 'fear-chat-stream' into 'develop'
+04760af|2023-09-07|hsheng|answer字段也保存错误信息
+43d377d|2023-09-07|he sheng|Merge branch 'fear-chat-stream' into 'develop'
+2b98c82|2023-09-07|hsheng|模式问答地址从数据库读取
+faea548|2023-09-07|he sheng|Merge branch 'fear-chat-stream' into 'develop'
+588f08f|2023-09-07|hsheng|新增流式开始响应
+ba5241c|2023-09-07|he sheng|Merge branch 'fear-chat-stream' into 'develop'
+b986e51|2023-09-07|hsheng|调整连接超时时长
+6e00f7f|2023-09-06|he sheng|Merge branch 'fear-chat-stream' into 'develop'
+83c8377|2023-09-06|hsheng|添加跨域注解
+b848fff|2023-09-06|he sheng|Merge branch 'fear-chat-stream' into 'develop'
+ff618f0|2023-09-06|ranyao|模型保存功能增加字段并对接; 通用大模型增加历史对话请求; 用户管理增加查询条件;
+f6f2986|2023-09-06|ting zou|添加防表单重复提交逻辑
+59e4b69|2023-09-05|ting zou|Merge branch 'feat-wechat' of http://10.252.39.15:8880/java/wangdao into feat-wechat
+e94cab8|2023-09-05|ting zou|用户申请响应对象添加注释
+32d7658|2023-09-05|ranyao|小程序获取模型权限功能优化;
+9fc93cc|2023-09-05|hsheng|模式问答流式响应
+f844f3c|2023-09-05|ranyao|增加文件上传功能
+5f9bc9e|2023-09-01|ranyao|开发环境打开sql显示
+671c639|2023-09-01|ranyao|增加minio支持
+b8cea90|2023-09-01|ting zou|【后台管理 - 大模型管理】新增评价类型字段
+8b82853|2023-09-01|ranyao|去除用户角色功能
+e5622ed|2023-08-31|ranyao|新增微信绑定现有账号功能
+19ff4a5|2023-08-31|ting zou|Merge branch 'feat-wechat' of http://10.252.39.15:8880/java/wangdao into feat-wechat
+9b37139|2023-08-31|ting zou|优化重新申请逻辑
+8e82eea|2023-08-31|ranyao|微信登录增加用户申请信息
+fc7d0d9|2023-08-31|ting zou|匿名用户判断
+0c9ca89|2023-08-31|ranyao|小程序对接2
+e204960|2023-08-31|ting zou|Merge branch 'feat-wechat' of http://10.252.39.15:8880/java/wangdao into feat-wechat
+37ef571|2023-08-31|ting zou|新增添加默认值
+1363e12|2023-08-31|ranyao|小程序对接
+4067616|2023-08-31|ting zou|用户绑定助手角色
+bf46db2|2023-08-31|ting zou|删除了target
+b238e48|2023-08-31|ting zou|新增文件添加
+e854814|2023-08-31|ting zou|小程序权限申请
+f69b87e|2023-08-30|ranyao|合并问题处理
+bb49d89|2023-08-30|ranyao|Merge remote-tracking branch 'origin/feat-apply-user' into feat-wechat
+0820959|2023-08-30|ranyao|微信小程序登录功能开发;
+f68d79a|2023-08-30|ting zou|审核通过、添加用户
+0fb6177|2023-08-30|ranyao|Merge remote-tracking branch 'origin/feat-apply-user' into feat-wechat
+3552525|2023-08-30|ranyao|微信小程序登录机制功能开发;
+1e5699d|2023-08-29|ting zou|删除了target
+22a9616|2023-08-29|ting zou|申请用户
+184b9c1|2023-08-29|zou ting|更新.gitlab-ci.yml文件
+a27ffbc|2023-08-24|ranyao|1.登录锁定机制需优化; 2.问答模型删除逻辑优化;
+a9ae232|2023-08-22|zou ting|更新.gitlab-ci.yml文件
+b6752ff|2023-08-16|ranyao|登录错误账号限制功能优化;
+1ae3796|2023-08-15|ranyao|1.增加验证码获取、校验功能; 2.增加登录错误次数限制; 3.增加登录密码加密解密功能;
+ff9bd5e|2023-08-08|zou ting|更新.gitlab-ci.yml文件
+f6c08f8|2023-08-08|zou ting|更新.gitlab-ci.yml文件
+869b9d0|2023-08-08|zou ting|更新.gitlab-ci.yml文件
+3183136|2023-08-08|ranyao|Merge remote-tracking branch 'origin/develop' into develop
+f598b1a|2023-08-08|ranyao|关键词请求问题处理
+6387995|2023-08-04|zou ting|更新.gitlab-ci.yml文件
+c50fb36|2023-08-04|ranyao|保存提示优化
+1324364|2023-08-04|ranyao|用户分页查询增加多项参数; 文档记录导出优化导出速度;
+32fd651|2023-08-02|冉尧|Merge branch 'develop' into 'release-1.0.0'
+a7a1ac1|2023-08-01|ranyao|水印设置功能调整2
+7f5bc9c|2023-08-01|ranyao|水印设置功能调整
+06f8f64|2023-07-31|ranyao|增加水印设置功能
+826a410|2023-07-18|李 纪恒|Merge branch 'develop' into 'release-1.0.0'
+46eb184|2023-07-14|ranyao|问答记录分页查询调整
+69c8f59|2023-07-13|ranyao|角色模型关联功能开发
+71b9364|2023-07-13|ranyao|问答记录导出功能优化
+d3cb9f8|2023-07-12|ChouTreeMan|feat: 用户管理新增工号、所属部门、工作地点字段对接;修改用户密码接口对接
+de5dfae|2023-07-12|ChouTreeMan|feat: 角色管理，模型管理
+81a896d|2023-07-12|ranyao|去除模型保存角色权限参数
+62c243d|2023-07-12|ranyao|问答功能优化
+80d5f72|2023-07-12|zou ting|更新.gitlab-ci.yml文件
+d11abf8|2023-07-11|ranyao|模型增加关联词领养; 问答增加反馈功能; 算法关联词接口对接;
+7db9944|2023-07-11|zou ting|更新.gitlab-ci.yml文件
+954901b|2023-07-11|ChouTreeMan|feat: 修改环境应用配置
+a59b29a|2023-07-11|zou ting|更新.gitlab-ci.yml文件
+dce6f12|2023-07-06|ranyao|银行助手&国资助手问题联想接口对接
+1caa4cb|2023-07-05|ranyao|提问优化对接
+5624d83|2023-07-03|ChouTreeMan|feat: 修改、重置密码接口
+c36e9ac|2023-06-30|zou ting|更新.gitlab-ci.yml文件
+6a2b89d|2023-06-30|ChouTreeMan|feat: 角色管理接口对接
+e0f07c9|2023-06-30|ChouTreeMan|feat: 角色管理接口对接
+e10bc91|2023-06-30|ranyao|模型保存参数优化
+d21dc70|2023-06-30|ranyao|模型管理功能对接
+65f0ff8|2023-06-29|ranyao|模型管理功能优化
+1de1b94|2023-06-29|ChouTreeMan|feat: 用户管理优化;常见问题服务保存接口保存不成功
+3756824|2023-06-29|ChouTreeMan|feat: 修改模型管理接口注释;用户-角色关联关系优化
+c38b8e0|2023-06-29|ranyao|图片获取调整
+1d43dcc|2023-06-29|ranyao|优化目录结构3
+2a48b7c|2023-06-29|ranyao|优化目录结构2
+3df7cf0|2023-06-29|ranyao|优化目录结构
+09e3584|2023-06-29|ChouTreeMan|feat: 获取当前用户可使用的模型信息
+9c09c00|2023-06-29|ranyao|对话模型功能优化
+7d6b183|2023-06-28|ranyao|目录结构调整
+141cb9e|2023-06-28|zou ting|Update .gitlab-ci.yml
+fc15dc6|2023-06-28|zou ting|Update .gitlab-ci.yml
+e6e293a|2023-06-28|ChouTreeMan|fix: 处理service层之间循环引用问题
+b5fd534|2023-06-28|ranyao|问答模型管理功能对接
+ab15d1a|2023-06-28|zou ting|上传新文件
+7c339ca|2023-06-28|zou ting|上传新文件
+dd4f86f|2023-06-27|ChouTreeMan|feat: 全局异常统一处理
+3d4ae9d|2023-06-27|ChouTreeMan|feat: 系统角色管理
+eee8b02|2023-06-27|ranyao|问答模型管理功能开发
+9600ee3|2023-06-27|ranyao|add:问答模型功能代码
+dd06f56|2023-06-27|ChouTreeMan|feat: 字典管理
+5022c7a|2023-06-27|ChouTreeMan|feat: 基础实体类修改
+c772fc9|2023-06-27|ChouTreeMan|feat: 基础实体类修改
+bdc29e7|2023-06-26|ranyao|add: 问答基础类
+4369d16|2023-06-26|ranyao|项目初始化

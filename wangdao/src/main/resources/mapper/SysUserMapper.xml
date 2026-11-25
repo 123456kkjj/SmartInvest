@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.grgbanking.wangdao.mapper.SysUserMapper">
+
+
+    <select id="queryData" resultType="com.grgbanking.wangdao.domain.param.user.SysUserModel">
+        SELECT
+        u.id AS id,
+        u.username AS username,
+        u.password AS password,
+        u.nick_name AS nickName,
+        u.avatar AS avatar,
+        u.work_num AS workNum,
+        u.dept AS dept,
+        u.job AS job,
+        u.office_place AS officePlace,
+        u.sex AS sex,
+        u.email AS email,
+        u.phone AS phone,
+        u.hierarchy AS hierarchy,
+        u.data_source AS dataSource,
+        u.data_identify AS dataIdentify,
+        u.create_time AS createTime,
+        u.remark AS remark,
+        GROUP_CONCAT(m.model_name ORDER BY m.model_name) AS modelAuth
+        FROM sys_user u
+        LEFT JOIN chat_auth a ON u.id = a.user_id
+        LEFT JOIN chat_model m ON a.model_id = m.id
+        <where>
+            <if test="query.username != null">
+                AND u.username LIKE CONCAT('%',#{query.username},'%')
+            </if>
+            <if test="query.nickName != null">
+                AND REPLACE(u.nick_name, ' ', '') LIKE CONCAT('%', #{query.nickName}, '%')
+            </if>
+            <if test="query.workNum != null">
+                AND u.work_num LIKE CONCAT('%',#{query.workNum},'%')
+            </if>
+            <if test="query.dept != null">
+                AND u.dept LIKE CONCAT('%',#{query.dept},'%')
+            </if>
+            <if test="query.phone != null">
+                AND u.phone LIKE CONCAT('%',#{query.phone},'%')
+            </if>
+            <if test="query.dataSource != null">
+                AND u.data_source = #{query.dataSource}
+            </if>
+            <if test="query.startTime != null">
+                AND u.create_time &gt;= #{query.createTime}
+            </if>
+            <if test="query.endTime != null">
+                AND u.create_time &lt;= #{query.endTime}
+            </if>
+            <if test="query.modelIdList != null and query.modelIdList.size > 0">
+                AND EXISTS (
+                SELECT 1 FROM chat_auth ca WHERE ca.user_id = u.id
+                AND ca.model_id IN
+                <foreach collection="query.modelIdList" item="item" separator="," open="(" close=")">
+                    #{item}
+                </foreach>
+                )
+            </if>
+        </where>
+        GROUP BY u.id
+        ORDER BY u.id DESC
+    </select>
+</mapper>

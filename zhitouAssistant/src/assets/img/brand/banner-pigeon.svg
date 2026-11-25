@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="300" viewBox="0 0 900 300" fill="none">
+  <defs>
+    <linearGradient id="bird" x1="560" y1="60" x2="840" y2="260" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#00795C"/><stop offset=".45" stop-color="#00A97F"/><stop offset=".75" stop-color="#19C6C6"/><stop offset="1" stop-color="#C9A227"/>
+    </linearGradient>
+  </defs>
+  <path d="M300 260C440 230 520 210 610 160s160-96 260-120" stroke="#C9A227" stroke-opacity=".35" stroke-width="1.6" stroke-dasharray="4 10"/>
+  <path d="M330 275C470 248 560 226 650 184s150-80 230-96" stroke="#00A97F" stroke-opacity=".16" stroke-width="1"/>
+  <circle cx="310" cy="258" r="4" fill="#E2552B" fill-opacity=".4"/>
+  <g transform="translate(566 54) scale(6.4)" stroke="url(#bird)" stroke-width="1.15" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M16 7h.01" stroke="#E2552B" stroke-width="2.4"/>
+    <path d="M3.4 18H12a8 8 0 0 0 8-8V7a4 4 0 0 0-7.28-2.3L2 20"/>
+    <path d="m20 7 2 .5-2 .5"/>
+    <path d="M10 18v3M14 17.75V21"/>
+    <path d="M7 18a6 6 0 0 0 3.84-10.61"/>
+  </g>
+  <g transform="translate(760 196) rotate(-9)" stroke="#C9A227" stroke-opacity=".65" stroke-width="1.4">
+    <rect width="58" height="38" rx="3" fill="#FFFFFF" fill-opacity=".75"/>
+    <path d="m2 3 27 19L56 3"/>
+  </g>
+  <circle cx="842" cy="92" r="26" stroke="#C9A227" stroke-opacity=".28" stroke-dasharray="3 5"/>
+  <circle cx="842" cy="92" r="7" stroke="#C9A227" stroke-opacity=".5"/>
+</svg>

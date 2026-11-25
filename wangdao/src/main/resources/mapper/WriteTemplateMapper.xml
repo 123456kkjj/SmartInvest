@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.grgbanking.wangdao.mapper.WriteTemplateMapper">
+    <update id="updateTemplateParseContent">
+        UPDATE write_template
+        SET template_parse_content = #{data}
+        WHERE id = #{id}
+    </update>
+
+    <select id="querySysPage" resultType="com.grgbanking.wangdao.domain.param.write.template.WriteTemplateSysResponse">
+        SELECT
+        wt.id AS templateId,
+        GROUP_CONCAT(DISTINCT sub_c.id) AS templateClassificationIds,
+        GROUP_CONCAT(DISTINCT CONCAT(parent_c.classification_name, '-', sub_c.classification_name) SEPARATOR ',') AS templateClassificationNames,
+        wt.template_name as templateName,
+        wt.file_id as fileId,
+        wt.preview_pic_url as previewPicUrl,
+        wt.create_time as createTime
+        FROM write_template wt
+        LEFT JOIN template_classification_rel rel ON rel.template_id = wt.id
+        LEFT JOIN write_classification sub_c ON rel.sub_classification_id = sub_c.id
+        LEFT JOIN write_classification parent_c ON sub_c.parent_id = parent_c.id
+        <where>
+            <if test="req.subClassificationId != null">
+                AND sub_c.id = #{req.subClassificationId}
+            </if>
+            <if test="req.keyword != null and req.keyword != ''">
+                AND wt.template_name LIKE CONCAT('%', #{req.keyword}, '%')
+            </if>
+            <if test="req.classificationId != null">
+                AND parent_c.id = #{req.classificationId}
+            </if>
+        </where>
+        GROUP BY wt.id
+        ORDER BY createTime DESC
+    </select>
+    <select id="getTemplateSysDetail"
+            resultType="com.grgbanking.wangdao.domain.param.write.template.WriteTemplateResponse">
+        SELECT
+            t.id AS templateId,
+            t.template_name as templateName,
+            t.file_id as fileId,
+            t.preview_pic_url as previewPicUrl,
+            t.create_time as createTime,
+            t.template_content as templateContent,
+            t.template_parse_content as templateParseContent,
+            GROUP_CONCAT(DISTINCT c.id) AS templateClassificationIds,
+            GROUP_CONCAT(DISTINCT c.classification_name) AS templateClassificationNames
+        FROM write_template t
+                 LEFT JOIN template_classification_rel rel ON rel.template_id = t.id
+                 LEFT JOIN write_classification c ON c.id = rel.sub_classification_id
+        WHERE t.id = #{templateId}
+        GROUP BY t.id
+    </select>
+    <select id="queryPage" resultType="com.grgbanking.wangdao.domain.param.write.template.WriteTemplateRecordResponse">
+        SELECT
+        t.id,
+        t.preview_pic_url as previewPicUrl,
+        t.template_name as templateName
+        FROM
+        write_template t
+        LEFT JOIN template_classification_rel rel ON rel.template_id = t.id
+        LEFT JOIN write_classification c1 ON rel.sub_classification_id = c1.id
+        LEFT JOIN write_classification c2 ON c1.parent_id = c2.id
+        <where>
+            <if test="req.keyword != null and req.keyword != ''">
+                AND t.template_name LIKE CONCAT('%', #{req.keyword}, '%')
+            </if>
+            <if test="req.subClassificationId != null">
+                AND c1.id = #{req.subClassificationId}
+            </if>
+            <if test="req.classificationId != null">
+                AND c2.id = #{req.classificationId}
+            </if>
+        </where>
+        GROUP BY t.id
+        ORDER BY t.create_time DESC
+    </select>
+</mapper>

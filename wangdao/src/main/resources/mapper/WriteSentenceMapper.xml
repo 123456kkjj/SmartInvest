@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.grgbanking.wangdao.mapper.WriteSentenceMapper">
+    <select id="queryPage" resultType="com.grgbanking.wangdao.domain.param.write.sentence.WriteSentenceResponse">
+        SELECT
+        s.id,
+        s.sentence_content,
+        s.sentence_scene,
+        s.leader_name,
+        GROUP_CONCAT(DISTINCT CONCAT(pc.classification_name, '-', c.classification_name) SEPARATOR ',') AS sentenceClassificationNames,
+        GROUP_CONCAT(DISTINCT CONCAT(c.id)) as sentenceClassificationIds,
+        s.create_time,
+        <if test="req.userId != null">
+            f.create_time AS favorTime,
+        </if>
+        <choose>
+            <when test="req.userId != null">
+                CASE WHEN f.id IS NOT NULL THEN 1 ELSE 0 END AS isFavor
+            </when>
+            <otherwise>
+                0 AS isFavor
+            </otherwise>
+        </choose>
+        FROM write_sentence s
+        LEFT JOIN sentence_classification_rel rel ON rel.sentence_id = s.id
+        LEFT JOIN write_classification c ON c.id = rel.sub_classification_id
+        LEFT JOIN write_classification pc ON pc.id = c.parent_id
+        <if test="req.userId != null">
+            LEFT JOIN user_favor_rel f ON f.biz_id = s.id
+            AND f.classification_type = 1
+            AND f.user_id = #{req.userId}
+        </if>
+        <where>
+            <if test="req.keyword != null and req.keyword != ''">
+                (
+                s.sentence_content LIKE CONCAT('%', #{req.keyword}, '%')
+                OR s.sentence_scene LIKE CONCAT('%', #{req.keyword}, '%')
+                OR s.leader_name LIKE CONCAT('%', #{req.keyword}, '%')
+                )
+            </if>
+
+            <if test="req.subClassificationId != null">
+                AND EXISTS (
+                SELECT 1
+                FROM sentence_classification_rel rel2
+                LEFT JOIN write_classification c2 ON c2.id = rel2.sub_classification_id
+                LEFT JOIN write_classification pc2 ON pc2.id = c2.parent_id
+                WHERE rel2.sentence_id = s.id
+                AND (
+                c2.id = #{req.subClassificationId}
+                )
+                )
+            </if>
+            <if test="req.classificationId != null">
+                AND EXISTS (
+                SELECT 1
+                FROM sentence_classification_rel rel3
+                LEFT JOIN write_classification c3 ON c3.id = rel3.sub_classification_id
+                LEFT JOIN write_classification pc3 ON pc3.id = c3.parent_id
+                WHERE rel3.sentence_id = s.id
+                AND (
+                pc3.id = #{req.classificationId}
+                )
+                )
+            </if>
+            <if test="req.isOnlyFavor == true">
+                AND f.id IS NOT NULL
+            </if>
+        </where>
+        GROUP BY s.id
+        order by s.create_time desc
+    </select>
+
+
+</mapper>

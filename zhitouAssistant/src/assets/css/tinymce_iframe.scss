@@ -1,0 +1,81 @@
+html, body,
+/* div, */
+span,
+applet, object, iframe,
+h1, h2, h3, h4, h5, h6, p, blockquote, pre,
+a, abbr, acronym, address, big, cite, code,
+del, dfn, em, ins, kbd, q, s, samp,
+small, strike, strong, sub, sup, tt, var,
+b, u, i, center,
+dl, dt, dd, ol, ul, li,
+fieldset, form, label, legend,
+caption, tbody, tfoot, thead, tr,
+article, aside, canvas, details, embed,
+figure, figcaption, footer, header, hgroup,
+menu, nav, output, ruby, section, summary,
+time, mark, audio, video, article, aside, details, figcaption, figure,
+footer, header, hgroup, menu, nav, section, ol, ul, blockquote, q, blockquote:before, blockquote:after,
+q:before, q:after {
+    all: revert;
+}
+/* 注意：img/table/td/th/col 不能做 all: revert——它会清除 width/height 属性的呈现提示，
+   导致图片尺寸修改（属性方式）与表格宽度全部失效 */
+hr {
+  border-color: #FF0000 !important;
+  border-width: 1px !important;
+  color: #FF0000 !important;
+  /* height: 2px !important; 该注释请勿删除，导出word时有该样式才正常 */
+}
+p {
+  margin: 0;
+  line-height: 1.5;
+  text-indent: 2em;
+}
+/* 表格单元格、居中段落不做首行缩进 */
+td p, th p,
+p[style*="text-align: center"],
+p[style*="text-align:center"],
+p[align="center"] {
+  text-indent: 0;
+}
+/* 段落与标题间距向 markdown 预览效果靠拢（all: revert 后浏览器默认 margin 过大） */
+h1, h2, h3, h4, h5, h6 {
+  margin: 0.5em 0;
+  line-height: 1.4;
+}
+/* 无 width 属性的裸图兜底：不超出 Word 版心（TinyMCE 管理的图片带 width/height 属性，
+   不在此约束内，保证对话框/拖拽手柄修改尺寸生效） */
+img:not([width]) {
+  max-width: 100%;
+  height: auto;
+}
+ul, ol {
+  margin: 0;
+}
+
+/* html 作为滚动容器：滚动条位于编辑区最右侧（同 Word），body 页面边缘不再有滚动条 */
+html {
+  height: 100%;
+  overflow-y: auto;
+  /* 页面宽度不超过编辑区，去除横向滚动条 */
+  overflow-x: hidden;
+  background: #F2F3F5;
+}
+/* 模拟 Word A4 页面：页宽 794px（210mm），页边距上下 2.54cm、左右 3.17cm，
+   版心约 554px，使带 Word 固定宽度/定位的表格、形状按原比例显示；
+   灰色画布 + 白色页面 + 阴影。
+   注意：不能加 max-width: 100%——窄编辑区会把页面压缩、版心变窄，换行位置就与 Word 不一致；
+   窄屏适配由 fitEditorPageZoom 用 zoom 等比缩放页面（同 Word 的显示比例），版式保持不变 */
+body {
+  width: 794px;
+  min-height: calc(100% - 32px);
+  margin: 16px auto;
+  padding: 96px 120px;
+  box-sizing: border-box;
+  background: #FFF;
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.15);
+  /* 标书正文统一格式：宋体、小四（12pt）、1.5 倍行距 */
+  font-family: '宋体', SimSun, serif;
+  font-size: 12pt;
+  line-height: 1.5;
+}

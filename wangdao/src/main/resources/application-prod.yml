@@ -1,0 +1,167 @@
+# 生产环境配置
+server:
+  # 服务器的HTTP端口，默认为8080
+  port: 8082
+  servlet:
+    # 应用的访问路径
+    context-path: /api
+
+# Spring配置
+spring:
+  datasource:
+    # 数据源
+    url: ${MYSQL_URL:jdbc:mysql://mysql-service.wangdao:3306/aimodel?useUnicode=true&characterEncoding=UTF-8&useJDBCCompliantTimezoneShift=true&useLegacyDatetimeCode=false&serverTimezone=GMT%2b8&useSSL=false&allowPublicKeyRetrieval=true} # 容器化部署专用
+    username: ${MYSQL_USERNAME:root}
+    password: ${MYSQL_PASSWORD:root}
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    type: com.alibaba.druid.pool.DruidDataSource
+    druid:
+      # 初始连接数
+      initialSize: 5
+      # 最小连接池数量
+      minIdle: 10
+      # 最大连接池数量
+      maxActive: 20
+      # 配置获取连接等待超时的时间
+      maxWait: 60000
+      # 配置间隔多久才进行一次检测，检测需要关闭的空闲连接，单位是毫秒
+      timeBetweenEvictionRunsMillis: 60000
+      # 配置一个连接在池中最小生存的时间，单位是毫秒
+      minEvictableIdleTimeMillis: 300000
+      # 配置一个连接在池中最大生存的时间，单位是毫秒
+      maxEvictableIdleTimeMillis: 900000
+      # 配置检测连接是否有效
+      validationQuery: SELECT 1 FROM DUAL
+      testWhileIdle: true
+      testOnBorrow: false
+      testOnReturn: false
+      webStatFilter:
+        enabled: true
+      statViewServlet:
+        enabled: true
+        # 设置白名单，不填则允许所有访问
+        allow:
+        url-pattern: /druid/*
+        # 控制台管理用户名和密码
+        login-username: admin
+        login-password: admin
+      filter:
+        stat:
+          enabled: true
+          # 慢SQL记录
+          log-slow-sql: true
+          slow-sql-millis: 1000
+          merge-sql: true
+        wall:
+          config:
+            multi-statement-allow: true
+    # 文件上传
+  servlet:
+    multipart:
+      # 单个文件大小
+      max-file-size:  100MB
+      # 设置总上传的文件大小
+      max-request-size:  5000MB
+  redis:
+    database: 0
+    host: ${REDIS_HOST:redis-service.wangdao}
+    port: ${REDIS_PORT:6379}
+    password: ${REDIS_PASSWORD:123456}
+    # 连接超时时间
+    timeout: 5000
+    enable: true
+    lettuce:
+      pool:
+        # 连接池中的最小空闲连接
+        min-idle: 8
+        # 连接池中的最大空闲连接
+        max-idle: 200
+        # 连接池的最大数据库连接数
+        max-active: 1000
+        # #连接池最大阻塞等待时间（使用负值表示没有限制）
+        max-wait: 10000
+  # Springfox使用的路径匹配是基于AntPathMatcher的，
+  #而Spring Boot 2.6.X使用的是PathPatternMatcher。
+  mvc:
+    pathmatch:
+      matching-strategy: ant_path_matcher
+
+# Swagger配置
+swagger:
+  # 是否开启swagger
+  enabled: false
+
+base:
+  # 图片缓存位置
+  imagePath: /data/wangdao/image/
+
+cloud:
+  aws:
+    credentials:
+      access-key: ${AWS_ACCESS_KEY:minio}
+      secret-key: ${AWS_SECRET_KEY:minio666}
+    s3:
+      type: ${AWS_S3_TYPE:MINIO}
+      endpoint: ${AWS_S3_ENDPOINT:http://10.252.39.20:32090}
+      bucketName: ${AWS_S3_BUCKETNAME:wangdao-web}
+
+wx:
+  #微信小程序的appid
+  appid: ${WX_APPID:wx9d079d799cddff31}
+  #微信小程序的Secret
+  secret: ${WX_SECRET:e81c6a38743380cd616a4c43ee51bfa9}
+  #模板id
+  template: ${WX_TEMPLATE:Mln_d7Rg_gT9QZJc-_M4IAz_spBkFN4W2YQybCY_TQQ}
+  #微信小程序消息服务器配置的token
+  token:
+  #微信小程序消息服务器配置的EncodingAESKey
+  aesKey:
+  msgDataFormat: JSON
+
+# 易盾反垃圾云服务文本在线检测
+netease:
+  content-detect:
+    # 是否开启
+    enabled: ${NETEASE_CONTENT_DETECT_ENABLED:false}
+    # 产品密钥ID，产品标识
+    secret-id: ${NETEASE_CONTENT_DETECT_SECRET_ID:b07b5df7cdece50a7fc1ec56efc3131c}
+    # 产品私有密钥，服务端生成签名信息使用
+    secret-key: ${NETEASE_CONTENT_DETECT_SECRET_KEY:6e13bc874da1b9f02e63d19c7d83b60f}
+    # 业务ID，易盾根据产品业务特点分配
+    business-id: ${NETEASE_CONTENT_DETECT_BUSINESS_ID:41fdbb6a8d0584e2a89e1eb5ce893ecf}
+    # 易盾反垃圾云服务文本在线检测接口地址
+    api-url: ${NETEASE_CONTENT_DETECT_API_URL:https://as.dun.163.com/v5/text/check}
+
+#cpu线程池配置
+cpu:
+  threadPool:
+    corePoolSize: ${CPU_THREAD_POOL_CORE_POOL_SIZE:20}
+    maxPoolSize: ${CPU_THREAD_POOL_MAX_POOL_SIZE:50}
+    queueCapacity: ${CPU_THREAD_POOL_QUEUE_CAPACITY:100}
+    namePrefix: ${CPU_THREAD_POOL_NAME_PREFIX:CPUThreadPool-}
+    keepAliveSeconds: ${CPU_THREAD_POOL_KEEP_ALIVE_SECONDS:300}
+    awaitTerminationSeconds: ${CPU_THREAD_POOL_AWAIT_TERMINATION_SECONDS:10}
+
+#推荐问配置信息
+recommend:
+  question:
+    url: ${RECOMMEND_QUESTION_URL:http://10.62.32.26:5203/get_recommend_questions}
+    knowledgeName: ${RECOMMEND_QUESTION_KNOWLEDGE_NAME:河南中天问答库}
+
+#悟道会话响应超时时间(5分钟)
+wudao:
+  response:
+    timeout: ${WUDAO_RESPONSE_TIMEOUT:300000}
+
+#网页搜索相关配置
+web-search:
+  #收费服务-博查
+  type:  ${WEB_SEARCH_TYPE:bocha}
+  api-url: ${WEB_SEARCH_API_URL:https://api.bochaai.com/v1/web-search}
+  api-key: ${WEB_SEARCH_API_KEY:sk-2fa5a9d061be4b3b96264eb288bd8861}
+  # 参数： 搜索指定时间范围内的网页
+  param-freshness: ${WEB_SEARCH_PARAM_FRESHNESS:noLimit}
+  # 参数： 搜索指定时间范围内的网页
+  param-summary: ${WEB_SEARCH_PARAM_SUMMARY:true}
+  # 参数： 搜索指定时间范围内的网页
+  param-count: ${WEB_SEARCH_PARAM_COUNT:20}

@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.grgbanking.wangdao.mapper.KbNodeMapper">
+
+    <select id="selectNodeList" resultType="com.grgbanking.wangdao.domain.param.kb.KbNodeResp">
+        SELECT
+        n.id,
+        n.parent_id,
+        n.node_name,
+        n.node_type,
+        n.file_id,
+        n.node_size,
+        n.index_status,
+        n.completed_segments,
+        n.total_segments,
+        n.error_msg,
+        n.create_time,
+        u.username AS username
+        FROM
+        kb_node n
+        LEFT JOIN sys_user u ON u.id = n.create_id
+        <where>
+            n.create_id = #{userId}
+            <if test="req.parentId != null">
+                AND n.parent_id = #{req.parentId}
+            </if>
+            <if test="req.fileName != null and req.fileName != ''">
+                AND n.node_name LIKE CONCAT('%', #{req.fileName}, '%')
+            </if>
+        </where>
+        ORDER BY n.node_type ASC, n.create_time DESC
+    </select>
+
+    <select id="statsFolder" resultType="com.grgbanking.wangdao.domain.param.kb.KbNodeStatsDTO">
+        SELECT
+        t.id AS id,
+        COUNT(a.id) AS totalCount,
+        SUM(CASE WHEN a.index_status = 2 THEN 1 ELSE 0 END) AS completedCount,
+        SUM(a.node_size) AS total_size
+        FROM
+        kb_node t
+        LEFT JOIN
+        kb_node a ON a.node_type = 2 AND a.path LIKE CONCAT(t.path, '%')
+        <where>
+            t.node_type = 1
+            <if test="folderIds != null and folderIds.size > 0">
+                AND t.id IN
+                <foreach collection="folderIds" item="item" separator="," open="(" close=")">
+                    #{item}
+                </foreach>
+            </if>
+        </where>
+        GROUP BY
+        t.id
+    </select>
+
+</mapper>

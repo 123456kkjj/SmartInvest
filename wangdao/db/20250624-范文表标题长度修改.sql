@@ -1,0 +1,3 @@
+ALTER TABLE `aimodel_doc`.`write_article` CHANGE `article_title` `article_title` VARCHAR(300) CHARSET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL COMMENT '范文标题';
+ALTER TABLE `aimodel_doc`.`write_article` CHANGE `article_content` `article_content` LONGTEXT NOT NULL COMMENT '范文内容';
+ALTER TABLE `aimodel_doc`.`write_sentence` CHANGE `sentence_content` `sentence_content` VARCHAR(1000) CHARSET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL COMMENT '金句内容';

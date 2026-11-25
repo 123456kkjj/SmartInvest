@@ -1,0 +1,287 @@
+# 开发环境配置
+server:
+  # 服务器的HTTP端口，默认为8080
+  port: 8082
+  servlet:
+    # 应用的访问路径
+    context-path: /api
+  netty:
+    connection-timeout: 180000
+  tomcat:
+    connection-timeout: 180000
+
+# Spring配置
+spring:
+  datasource:
+    # 数据源
+    url: ${MYSQL_URL:jdbc:mysql://127.0.0.1:3306/aimodel_doc?useUnicode=true&characterEncoding=UTF-8&useJDBCCompliantTimezoneShift=true&useLegacyDatetimeCode=false&serverTimezone=GMT%2b8&useSSL=false&allowPublicKeyRetrieval=true} # 容器化部署专用
+    username: ${MYSQL_USERNAME:root}
+    password: ${MYSQL_PASSWORD:123456}
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    type: com.alibaba.druid.pool.DruidDataSource
+    druid:
+      # 初始连接数
+      initialSize: 5
+      # 最小连接池数量
+      minIdle: 10
+      # 最大连接池数量
+      maxActive: 20
+      # 配置获取连接等待超时的时间
+      maxWait: 60000
+      # 配置间隔多久才进行一次检测，检测需要关闭的空闲连接，单位是毫秒
+      timeBetweenEvictionRunsMillis: 60000
+      # 配置一个连接在池中最小生存的时间，单位是毫秒
+      minEvictableIdleTimeMillis: 300000
+      # 配置一个连接在池中最大生存的时间，单位是毫秒
+      maxEvictableIdleTimeMillis: 900000
+      # 配置检测连接是否有效
+      validationQuery: SELECT 1 FROM DUAL
+      testWhileIdle: true
+      testOnBorrow: false
+      testOnReturn: false
+      webStatFilter:
+        enabled: true
+      statViewServlet:
+        enabled: true
+        # 设置白名单，不填则允许所有访问
+        allow:
+        url-pattern: /druid/*
+        # 控制台管理用户名和密码
+        login-username: admin
+        login-password: admin
+      filter:
+        stat:
+          enabled: true
+          # 慢SQL记录
+          log-slow-sql: true
+          slow-sql-millis: 1000
+          merge-sql: true
+        wall:
+          config:
+            multi-statement-allow: true
+  # 文件上传
+  servlet:
+    multipart:
+      # 单个文件大小
+      max-file-size:  100MB
+      # 设置总上传的文件大小
+      max-request-size:  5000MB
+  redis:
+    database: 0
+    host: ${REDIS_HOST:127.0.0.1}
+    port: ${REDIS_PORT:6379}
+    password: ${REDIS_PASSWORD:123456}
+    # 连接超时时间
+    timeout: 5000
+    enable: true
+    lettuce:
+      pool:
+        # 连接池中的最小空闲连接
+        min-idle: 8
+        # 连接池中的最大空闲连接
+        max-idle: 200
+        # 连接池的最大数据库连接数
+        max-active: 1000
+        # #连接池最大阻塞等待时间（使用负值表示没有限制）
+        max-wait: 10000
+  # Springfox使用的路径匹配是基于AntPathMatcher的，
+  #而Spring Boot 2.6.X使用的是PathPatternMatcher。
+  mvc:
+    pathmatch:
+      matching-strategy: ant_path_matcher
+
+#logging:
+#  level:
+#    com.grgbanking.wangdao.mapper: debug
+
+# Swagger配置
+swagger:
+  # 是否开启swagger
+  enabled: true
+
+base:
+  # 图片缓存位置
+  imagePath: /data/wangdao/image/
+
+cloud:
+  aws:
+    credentials:
+      access-key: ${AWS_ACCESS_KEY:minio}
+      secret-key: ${AWS_SECRET_KEY:minio666}
+    s3:
+      type: ${AWS_S3_TYPE:MINIO}
+      endpoint: ${AWS_S3_ENDPOINT:http://127.0.0.1:9000}
+      bucketName: ${AWS_S3_BUCKETNAME:wangdao-web}
+
+wx:
+  #微信小程序的appid（小程序功能未启用，默认置空）
+  appid: ${WX_APPID:}
+  #微信小程序的Secret
+  secret: ${WX_SECRET:}
+  #模板id
+  template: ${WX_TEMPLATE:}
+  #微信小程序消息服务器配置的token
+  token:
+  #微信小程序消息服务器配置的EncodingAESKey
+  aesKey:
+  msgDataFormat: JSON
+
+# 易盾反垃圾云服务文本在线检测（悟道问答已下线，默认关闭）
+netease:
+  content-detect:
+    # 是否开启
+    enabled: ${NETEASE_CONTENT_DETECT_ENABLED:false}
+    # 产品密钥ID，产品标识
+    secret-id: ${NETEASE_CONTENT_DETECT_SECRET_ID:}
+    # 产品私有密钥，服务端生成签名信息使用
+    secret-key: ${NETEASE_CONTENT_DETECT_SECRET_KEY:}
+    # 业务ID，易盾根据产品业务特点分配
+    business-id: ${NETEASE_CONTENT_DETECT_BUSINESS_ID:}
+    # 易盾反垃圾云服务文本在线检测接口地址
+    api-url: ${NETEASE_CONTENT_DETECT_API_URL:https://as.dun.163.com/v5/text/check}
+
+
+#cpu线程池配置
+cpu:
+  threadPool:
+    corePoolSize: ${CPU_THREAD_POOL_CORE_POOL_SIZE:20}
+    maxPoolSize: ${CPU_THREAD_POOL_MAX_POOL_SIZE:50}
+    queueCapacity: ${CPU_THREAD_POOL_QUEUE_CAPACITY:100}
+    namePrefix: ${CPU_THREAD_POOL_NAME_PREFIX:CPUThreadPool-}
+    keepAliveSeconds: ${CPU_THREAD_POOL_KEEP_ALIVE_SECONDS:300}
+    awaitTerminationSeconds: ${CPU_THREAD_POOL_AWAIT_TERMINATION_SECONDS:10}
+
+#推荐问配置信息
+recommend:
+  question:
+    url: ${RECOMMEND_QUESTION_URL:http://10.62.32.26:5203/get_recommend_questions}
+    knowledgeName: ${RECOMMEND_QUESTION_KNOWLEDGE_NAME:河南中天问答库}
+
+#悟道会话响应超时时间(5分钟)
+wudao:
+  response:
+    timeout: ${WUDAO_RESPONSE_TIMEOUT:300000}
+  # 金句向量检索模型配置
+  model:
+    baseUrl: ${WUDAO_MODEL_BASE_URL:http://10.62.32.9:9997}
+    embeddingUrl: ${WUDAO_MODEL_EMBEDDING:${wudao.model.baseUrl}/v1/embeddings}
+    rerankUrl: ${WUDAO_MODEL_RERANK:${wudao.model.baseUrl}/v1/rerank}
+    embeddingModel: ${WUDAO_MODEL_EMBEDDING_MODEL:local-bce-embedding-base_v1}
+    rerankModel: ${WUDAO_MODEL_RERANK_MODEL:local-bce-reranker-base_v1}
+
+milvus:
+  # milvus服务地址
+  uri: ${MILVUS_URI:http://127.0.0.1:19530}
+  username: ${MILVUS_USERNAME}
+  password: ${MILVUS_PASSWORD}
+
+#网页搜索相关配置（悟道联网搜索已下线，默认置空）
+web-search:
+  #收费服务-博查
+  type:  ${WEB_SEARCH_TYPE:bocha}
+  api-url: ${WEB_SEARCH_API_URL:https://api.bochaai.com/v1/web-search}
+  api-key: ${WEB_SEARCH_API_KEY:}
+  # 参数： 搜索指定时间范围内的网页
+  param-freshness: ${WEB_SEARCH_PARAM_FRESHNESS:noLimit}
+  # 参数： 搜索指定时间范围内的网页
+  param-summary: ${WEB_SEARCH_PARAM_SUMMARY:true}
+  # 参数： 搜索指定时间范围内的网页
+  param-count: ${WEB_SEARCH_PARAM_COUNT:20}
+
+# Gotenberg 文件转 PDF 服务配置
+gotenberg:
+  # Gotenberg API 地址(本地 docker: D:\DevRoot\Tools\ai-stack)
+  api-url: ${GOTENBERG_API_URL:http://127.0.0.1:13000}
+  # LibreOffice 文档转换接口
+  libreoffice-convert-url: ${gotenberg.api-url}/forms/libreoffice/convert
+  # 请求超时时间（毫秒）
+  timeout: ${GOTENBERG_TIMEOUT:120000}
+
+# ==================== 智能体框架(自研 Agent 网关, 替代 Dify) ====================
+agent:
+  # LLM 全局配置(OpenAI 兼容协议; 应用级 apps.<name>.model 可覆盖)
+  llm:
+    # 接口地址, 如 https://api.deepseek.com
+    base-url: ${AGENT_LLM_BASE_URL:https://api.deepseek.com}
+    # API Key(必填, 通过环境变量注入, 不要提交真实值)
+    api-key: ${AGENT_LLM_API_KEY:}
+    # 默认模型名(DeepSeek官方: deepseek-chat)
+    model: ${AGENT_LLM_MODEL:deepseek-chat}
+    connect-timeout-ms: ${AGENT_LLM_CONNECT_TIMEOUT_MS:10000}
+    read-timeout-ms: ${AGENT_LLM_READ_TIMEOUT_MS:600000}
+  # 流式任务执行线程池
+  executor:
+    core-size: ${AGENT_EXECUTOR_CORE_SIZE:4}
+    max-size: ${AGENT_EXECUTOR_MAX_SIZE:16}
+    queue-capacity: ${AGENT_EXECUTOR_QUEUE_CAPACITY:100}
+    keep-alive-seconds: 60
+  # 任务注册表(停止接口/过期清理)
+  task:
+    expire-seconds: 3600
+  # 可选: 外部 prompt 目录(该目录下 *.txt 覆盖 classpath 同名模板, 免打包热更)
+  # prompts-dir: D:/DevRoot/Tools/agent-prompts
+  # 智能体应用注册表: key=应用名(与 handler Bean name 一致)
+  # api-key: 前端携带的 AppKey(沿用原 Dify App Key, 前端零改动)
+  apps:
+    key-extract:
+      name: 关键信息提取
+      api-key: ${AGENT_APP_KEY_EXTRACT:app-kkZnzqUqNYRMK3EhL25cyuZq}
+      prompt: prompts/key-extract.txt
+      model:
+        temperature: 0.1
+    polish:
+      name: AI润色
+      api-key: ${AGENT_APP_KEY_POLISH:app-LyuNfMqiY98pxs1KyTRRdoJw}
+      prompt: prompts/polish.txt
+      model:
+        temperature: 0.5
+    outline:
+      name: 大纲生成
+      api-key: ${AGENT_APP_KEY_OUTLINE:app-29TCGhf0sQe7ohSxnjrUq1Ty}
+      prompt: prompts/outline.txt
+      model:
+        temperature: 0.3
+    template-fill:
+      name: 模板填充
+      api-key: ${AGENT_APP_KEY_TEMPLATE_FILL:app-D7aX28z42hcOOxLV67dPLgEG}
+      prompt: prompts/template-fill.txt
+      model:
+        temperature: 0.2
+        # 思考型模型参数透传(参数名因端点而异, 按所用 API 文档调整)
+        extra:
+          enable_thinking: true
+          reasoning_effort: high
+    write:
+      name: 标书智写
+      api-key: ${AGENT_APP_KEY_WRITE:app-nGz9tTd4Fi2FCmnQiqgZsiS0}
+      prompt: prompts/write.txt
+      # 前端按 outputs.answer 取正文(兼容 workflows/run 与 chat-messages 两条链路)
+      output-key: answer
+      model:
+        temperature: 0.4
+        max-tokens: 8192
+    chat:
+      name: 智投聊天助手
+      api-key: ${AGENT_APP_KEY_CHAT:app-J0lewLGUebckkQUTIEgOtk4W}
+      prompt: prompts/chat.txt
+      model:
+        temperature: 0.7
+  # 多轮对话记忆(仅 chat 应用使用; 会话边界 = 用户 + 标书文档)
+  chat:
+    # 参与上下文的历史轮数(1 轮 = 1 问 1 答)
+    history-turns: ${AGENT_CHAT_HISTORY_TURNS:8}
+    # 标书正文快照最大字符数(超出按首尾比例截断)
+    tender-max-chars: ${AGENT_CHAT_TENDER_MAX_CHARS:50000}
+    tender-head-percent: ${AGENT_CHAT_TENDER_HEAD_PERCENT:60}
+    tender-tail-percent: ${AGENT_CHAT_TENDER_TAIL_PERCENT:20}
+    # 会话保留天数(按最后活跃时间清理; 0 = 当天有效)
+    retention-days: ${AGENT_CHAT_RETENTION_DAYS:7}
+    # Redis 热窗口缓存时间(分钟), 0 = 关闭缓存
+    cache-ttl-minutes: ${AGENT_CHAT_CACHE_TTL_MINUTES:30}
+    # 同一会话生成互斥锁(秒)
+    lock-seconds: ${AGENT_CHAT_LOCK_SECONDS:30}
+    # 过期会话清理任务(cron)
+    clean-cron: "${AGENT_CHAT_CLEAN_CRON:0 30 3 * * ?}"
+
+
+

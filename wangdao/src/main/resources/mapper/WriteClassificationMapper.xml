@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.grgbanking.wangdao.mapper.WriteClassificationMapper">
+    <select id="queryPage" resultType="com.grgbanking.wangdao.domain.param.write.calssification.WriteClassificationResponse">
+        SELECT
+            parent.id AS classificationId,
+            child.id AS subClassificationId,
+            child.classification_name AS subClassificationName,
+            parent.classification_name AS classificationName,
+            child.classification_type,
+            child.remark,
+            child.create_time
+        FROM write_classification child
+                 LEFT JOIN write_classification parent
+                           ON child.parent_id = parent.id
+        where child.level = 2 and child.classification_type = #{classificationType}
+    </select>
+</mapper>

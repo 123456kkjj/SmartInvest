@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="300" viewBox="0 0 900 300" fill="none">
+  <defs>
+    <linearGradient id="bird" x1="520" y1="40" x2="820" y2="260" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#00795C"/><stop offset=".45" stop-color="#00A97F"/><stop offset=".75" stop-color="#19C6C6"/><stop offset="1" stop-color="#C9A227"/>
+    </linearGradient>
+    <linearGradient id="shield" x1="680" y1="80" x2="820" y2="240" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#00795C"/><stop offset="1" stop-color="#C9A227"/>
+    </linearGradient>
+  </defs>
+  <path d="M250 268C420 236 520 200 620 138s150-80 240-94" stroke="#C9A227" stroke-opacity=".32" stroke-width="1.6" stroke-dasharray="4 10"/>
+  <g transform="translate(520 42) scale(5.8)" stroke="url(#bird)" stroke-width="1.15" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M16 7h.01" stroke="#E2552B" stroke-width="2.4"/>
+    <path d="M3.4 18H12a8 8 0 0 0 8-8V7a4 4 0 0 0-7.28-2.3L2 20"/>
+    <path d="m20 7 2 .5-2 .5"/>
+    <path d="M10 18v3M14 17.75V21"/>
+    <path d="M7 18a6 6 0 0 0 3.84-10.61"/>
+  </g>
+  <g transform="translate(748 118)">
+    <path d="M0 22 44 4l44 18v44c0 37-26 67-44 78C26 133 0 103 0 66V22Z" fill="#FFFFFF" fill-opacity=".7" stroke="url(#shield)" stroke-width="2"/>
+    <path d="m24 66 15 15 27-31" stroke="#00A97F" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+  <circle cx="842" cy="64" r="22" stroke="#C9A227" stroke-opacity=".3" stroke-dasharray="3 5"/>
+</svg>

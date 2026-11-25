@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.grgbanking.wangdao.wudao.mapper.WdChatInfoMapper">
+
+    <resultMap id="BaseResultMap" type="com.grgbanking.wangdao.wudao.model.WdChatInfoPO">
+            <id property="id" column="id" jdbcType="BIGINT"/>
+            <result property="userId" column="user_id" jdbcType="VARCHAR"/>
+            <result property="conversationId" column="conversation_id" jdbcType="VARCHAR"/>
+            <result property="answer" column="answer" jdbcType="VARCHAR"/>
+            <result property="question" column="question" jdbcType="VARCHAR"/>
+            <result property="reasoningContent" column="reasoning_content" jdbcType="VARCHAR"/>
+            <result property="createTime" column="create_time" jdbcType="TIMESTAMP"/>
+            <result property="updateTime" column="update_time" jdbcType="TIMESTAMP"/>
+        <result property="messageId" column="message_id" jdbcType="VARCHAR"/>
+        <result property="commentType" column="comment_type" jdbcType="INTEGER"/>
+    </resultMap>
+
+    <sql id="Base_Column_List">
+        id,user_id,conversation_id,
+        answer,question,create_time,
+        update_time,message_id,comment_type,reasoning_content
+    </sql>
+
+    <select id="queryChatDetail" resultType="com.grgbanking.wangdao.wudao.entity.dto.ChatDetailDto">
+        SELECT
+            t1.question ,
+            t1.answer ,
+            t1.create_time ,
+            t1.update_time ,
+            t2.content ,
+            t2.document_name ,
+            t2.document_url ,
+            t2.duplicate_spans
+        from
+            wd_chat_info t1
+                left join
+            wd_article_info t2 on
+                t1.message_id = t2.message_id
+            and
+                t1.user_id = t2.user_id
+            and
+                t1.conversation_id = t2.conversation_id
+        where
+             t1.user_id = #{req.userId}
+          and t1.conversation_id = #{req.conversationId}
+          order by t1.create_time desc
+    </select>
+</mapper>

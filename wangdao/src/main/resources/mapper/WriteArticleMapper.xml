@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.grgbanking.wangdao.mapper.WriteArticleMapper">
+
+    <select id="queryPage" resultType="com.grgbanking.wangdao.domain.param.write.example.WriteExampleArticleResponse">
+        SELECT
+        a.id,
+        a.article_title AS writeTitle,
+        a.article_content AS writeContent,
+        c1.id AS subClassificationId,
+        c1.classification_name AS subClassificationName,
+        c2.id AS classificationId,
+        c2.classification_name AS classificationName,
+        a.create_time AS createTime,
+
+        <if test="req.userId != null">
+            uf.create_time AS favorTime,
+        </if>
+        <choose>
+            <when test="req.userId != null">
+                CASE WHEN uf.id IS NOT NULL THEN 1 ELSE 0 END AS isFavor
+            </when>
+            <otherwise>
+                0 AS isFavor
+            </otherwise>
+        </choose>
+        FROM write_article a
+        LEFT JOIN write_classification c1 ON a.sub_classification_id = c1.id
+        LEFT JOIN write_classification c2 ON c1.parent_id = c2.id
+        <if test="req.userId != null">
+            LEFT JOIN user_favor_rel uf ON uf.biz_id = a.id
+            AND uf.classification_type = 2
+            AND uf.user_id = #{req.userId}
+        </if>
+        <where>
+            <if test="req.keyword != null and req.keyword != ''">
+                (
+                a.article_title LIKE CONCAT('%', #{req.keyword}, '%')
+
+                )
+            </if>
+            <if test="req.subClassificationId != null">
+                AND c1.id = #{req.subClassificationId}
+            </if>
+            <if test="req.classificationId != null">
+                AND c2.id = #{req.classificationId}
+            </if>
+            <if test="req.isOnlyFavor == true">
+                AND uf.id IS NOT NULL
+            </if>
+        </where>
+        ORDER BY a.create_time DESC
+    </select>
+    <select id="getArticleDetail" resultType="com.grgbanking.wangdao.domain.param.write.example.WriteExampleArticleResponse">
+        SELECT
+        a.id,
+        a.article_title AS writeTitle,
+        a.article_content AS writeContent,
+        c1.id AS subClassificationId,
+        c1.classification_name AS subClassificationName,
+        c2.id AS classificationId,
+        c2.classification_name AS classificationName,
+        a.create_time AS createTime
+        FROM write_article a
+        LEFT JOIN write_classification c1 ON a.sub_classification_id = c1.id
+        LEFT JOIN write_classification c2 ON c1.parent_id = c2.id
+        where a.id = #{id}
+        ORDER BY a.create_time DESC
+    </select>
+</mapper>

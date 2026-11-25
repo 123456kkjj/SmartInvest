@@ -1,0 +1,2 @@
+ALTER TABLE `aimodel_doc`.`write_chat` ADD COLUMN `file_id` BIGINT(20) NULL COMMENT '文件id' AFTER `answer`;
+ALTER TABLE `aimodel_doc`.`write_template` ADD COLUMN `template_parse_content` TEXT NULL COMMENT '素材解析内容' AFTER `template_content`;

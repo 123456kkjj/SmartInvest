@@ -1,0 +1,332 @@
+<template>
+    <div class="outline-bg columnFlex">
+        <div class="step-box" :class="[page.activeStep === 'step3' && 'step-box-4']">
+            <g-step class="step" :steps="page.steps" v-model:activeValue="page.activeStep" @changeStep="changeStep"></g-step>
+        </div>
+        <div class="content" :class="[page.activeStep === 'step3' && 'content-4']">
+            <step1 v-model:isChangeStep="page.isChangeStep" v-model:data="form" v-model:fileList="page.fileList"  @nextStep="changeStep('stepExtract')" v-if="page.activeStep === 'step1'" ref="step1Ref"></step1>
+            <!-- <step2 v-model:isChangeStep="page.isChangeStep" v-model:data="form" @prevStep="changeStep('step1')" @nextStep="changeStep('step3')" v-if="page.activeStep === 'step2'" ref="step2Ref"></step2> -->
+            <!-- <step3 v-model:isChangeStep="page.isChangeStep" v-model:data="form" @prevStep="changeStep('step2')" @nextStep="changeStep('step4')" v-if="page.activeStep === 'step3'" ref="step3Ref"></step3> -->
+            <stepExtract v-model:isChangeStep="page.isChangeStep" v-model:data="form" :fileList="page.fileList" @nextStep="changeStep('step2')" v-else-if="page.activeStep === 'stepExtract'" ref="stepExtractRef"></stepExtract>
+            <stepOutline v-model:isChangeStep="page.isChangeStep" v-model:data="form" :fileList="page.fileList" @nextStep="changeStep('step3')" v-else-if="page.activeStep === 'step2'" ref="stepOutlineRef"></stepOutline>
+            <step6 v-model:isChangeStep="page.isChangeStep" v-model:data="form" :menuCollapsed="menuCollapsed" :showCatalog="true" @prevStep="changeStep('step2')" @nextStep="submit" v-model:fileList="page.fileList" v-else-if="page.activeStep === 'step3'" ref="step5Ref"></step6>
+        </div>
+        <!-- 第四步：左下角侧边菜单收缩开关 -->
+        <div class="menu-toggle" v-if="page.activeStep === 'step3'" @click="toggleMenu">
+            <el-icon class="menu-toggle-icon"><Expand v-if="menuCollapsed" /><Fold v-else /></el-icon>
+            <span>{{ menuCollapsed ? '展开菜单' : '收起菜单' }}</span>
+        </div>
+    </div>
+</template>
+<script lang="ts">
+import { computed, defineComponent, onMounted, reactive, ref, toRefs, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import store from '@/store'
+import step1 from './components/step1.vue'
+// import step2 from './components/step2.vue'
+// import step3 from './components/step3.vue'
+import stepExtract from './components/stepExtract.vue'
+import stepOutline from './components/stepOutline.vue'
+// import step4 from './components/step4.vue' // 旧版脑图大纲，已被 stepOutline 替代
+// import step5 from './components/step5.vue'
+import step6 from '../../aiDoc/docEditor/index.vue'
+import getThemeConfig from '@/theme/index'
+
+export default defineComponent({
+    components: {
+        step1,
+        // step2,
+        // step3,
+        stepExtract,
+        stepOutline,
+        // step4,
+        // step5,
+        step6
+    },
+    name:'outline',
+    setup() {
+        const step1Ref = ref()
+        const step2Ref = ref()
+        const step3Ref = ref()
+        const stepExtractRef = ref()
+        const stepOutlineRef = ref()
+        const step4Ref = ref()
+        const step5Ref = ref()
+        const router = useRouter()
+        const route = useRoute()
+        const state = reactive({
+            page: {
+                activeStep: 'step1',
+                // steps: [
+                //     { label: '写作场景', value: 'step1' },
+                //     { label: '基础信息', value: 'step2' },
+                //     { label: '摘要信息', value: 'step3' },
+                //     { label: '大纲信息', value: 'step4' },//第二部生成大纲
+                //     { label: '参考文档', value: 'step5' }, //第一步上传的  有最后一部
+                // ],
+                steps: [
+                    { label: '招标文件解析', value: 'step1', sub: '收 标' },
+                    { label: '关键信息抽取', value: 'stepExtract', sub: '识 标' },
+                    { label: '大纲生成', value: 'step2', sub: '拟 标' },//第二部生成大纲
+                    { label: '标书智写', value: 'step3', sub: '送 标' }, //第一步上传的  有最后一部
+                ],
+                isChangeStep: false, // 切换步骤时，激活，直至完成渲染
+
+                fileList: [], // 暂存step5的文件信息
+            },
+            form: {
+                docId: '',
+                title: '',
+                summary: '',//摘要信息
+                parseText: '',// MinerU 解析出的招标文件全文，供关键信息抽取/大纲生成使用
+                parseBlocks: [],// MinerU content_list 结构化块，供"从原文档抽取"按标题层级精确截取
+            }
+        })
+
+        // 缓存表单到 sessionStorage：剔除 parseText/parseBlocks（解析全文与结构化块较大），避免超出 5MB 限额导致写缓存异常
+        const cacheForm = () => {
+            const { parseText, parseBlocks, ...rest } = state.form as any
+            sessionStorage.setItem('aiDocForm', JSON.stringify(rest))
+        }
+        const changeStep = (step) => {
+            if (!['step1', 'stepExtract', 'step2', 'step3'].includes(step)) return
+            console.log('changeStep----',step);
+            if (state.page.activeStep === 'step1') {
+                toStep(step)
+            }
+            else if (state.page.activeStep === 'step2') {
+                // step4Ref?.value?.valid((res) => { //生成大纲后
+                    cacheForm()
+
+                    toStep(step)
+                // })
+            }
+            else if (state.page.activeStep === 'step3') {
+                // step5Ref?.value?.valid((res) => {
+                    toStep(step)
+                // })
+            }
+            else {
+                toStep(step)
+            }
+        }
+        const toStep = (step) => {
+            state.page.isChangeStep = true
+            state.page.activeStep = step
+        }
+        const submit = () => {
+            cacheForm()
+            router.push({
+                path: '/aiDoc/docEditor',
+            })
+        }
+        // 左侧菜单收起状态（全局）
+        const menuCollapsed = computed(() => store.getters.isMenuCollapse)
+        // 切换侧边菜单收缩状态
+        const toggleMenu = () => {
+            store.commit('others/updateDict', { name: 'isMenuCollapse', value: !menuCollapsed.value })
+        }
+        // 第四步标书智写：默认收起侧边菜单，其余步骤展开
+        const setMenuByStep = (step) => {
+            store.commit('others/updateDict', { name: 'isMenuCollapse', value: step === 'step3' })
+        }
+        watch(() => state.page.activeStep, (step) => {
+            setMenuByStep(step)
+        })
+        onMounted(() => {
+            // 支持通过 query 直达指定步骤（如 ?step=step3 直接显示第四步标书智写），不影响正常逐步流程
+            const targetStep = route.query.step as string
+            if (['step1', 'stepExtract', 'step2', 'step3'].includes(targetStep)) {
+                const cached = sessionStorage.getItem('aiDocForm')
+                if (cached) {
+                    try {
+                        state.form = { ...state.form, ...JSON.parse(cached) }
+                    }
+                    catch (e) {
+                        // 缓存解析失败则忽略，不影响直达步骤
+                    }
+                }
+                state.page.activeStep = targetStep
+            }
+            setMenuByStep(state.page.activeStep)
+        })
+        // 离开向导的菜单状态由布局层（aiDocLayout）统一接管（按目标页面设置收起/展开），不再在卸载时恢复
+        return {
+            ...toRefs(state),
+            changeStep,
+            submit,
+            getThemeConfig,
+            menuCollapsed,
+            toggleMenu,
+            step1Ref,
+            step2Ref,
+            step3Ref,
+            stepExtractRef,
+            stepOutlineRef,
+            step4Ref,
+            step5Ref,
+        }
+    },
+})
+</script>
+<style lang="scss" scoped>
+.outline-bg{
+    position: relative;
+    width: 100%;
+    height: 100%;
+    box-sizing: border-box;
+}
+// 步骤条通宽白色条
+.step-box {
+    position: relative;
+    z-index: 1;
+    margin: 12px;
+    padding: 20px 48px;
+    box-sizing: border-box;
+    width: calc(100% - 24px);
+    background: #F5F7FB;
+    box-shadow: 0px 2px 6px 0px rgba(225,229,237,0.48);
+    border-radius: 12px 12px 12px 12px;
+    border: 1px solid #EFF0F3;
+    transition: all 0.3s ease-in-out;
+    // 第四步标书智写：隐藏步骤条，内容区占用全部区域
+    &.step-box-4 {
+        display: none;
+    }
+    .step {
+        width: 900px;
+        margin: 0 auto;
+    }
+    :deep(.flow-step-number) {
+        width: 26px;
+        height: 26px;
+        min-width: 26px;
+        min-height: 26px;
+        line-height: 26px;
+        font-size: 15px;
+        background: #FFFFFF;
+        border: 1px solid #E5E6EB;
+        color: #C9CDD4;
+        &.active {
+            background: #2B6CF6;
+            border-color: #2B6CF6;
+            color: #FFFFFF;
+            box-shadow: 0 0 0 4px rgba(43, 108, 246, 0.15);
+        }
+    }
+    :deep(.label) {
+        font-size: 16px;
+        color: #86909C;
+        &.active {
+            color: #2B6CF6;
+            font-weight: 600;
+        }
+    }
+    :deep(.flow-step-line) {
+        background: #E2E8F2;
+    }
+}
+.content {
+    position: relative;
+    z-index: 1;
+    flex: 1;
+    width: calc(100% - 24px);
+    margin: 0 auto;
+    box-sizing: border-box;
+    overflow: hidden;
+    overflow-y: auto;
+    // 第四步：内容区通宽占满
+    &.content-4 {
+        width: 100%;
+        overflow: hidden;
+    }
+}
+// 第四步：左下角侧边菜单收缩开关
+.menu-toggle {
+    position: fixed;
+    left: 16px;
+    bottom: 16px;
+    z-index: 100;
+    display: flex;
+    align-items: center;
+    padding: 8px 12px;
+    background: #FFFFFF;
+    border: 1px solid #E0E6F9;
+    border-radius: 8px;
+    box-shadow: 0px 2px 8px 0px rgba(43,108,246,0.15);
+    font-size: 14px;
+    color: #2B6CF6;
+    cursor: pointer;
+    .menu-toggle-icon {
+        margin-right: 4px;
+        font-size: 15px;
+    }
+}
+/* ===== 信鸽智投 · 航程容器 ===== */
+.outline-bg {
+    position: relative;
+}
+.step-box {
+    background: linear-gradient(180deg, rgba(255, 255, 255, .96), rgba(250, 255, 253, .92));
+    border: 1px solid #D8EEE7;
+    border-radius: 18px;
+    box-shadow: 0 1px 0 rgba(255, 255, 255, .9) inset, 0 18px 34px -30px rgba(7, 86, 66, .4);
+    overflow: hidden;
+    &::before {
+        content: "";
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: 0;
+        height: 3px;
+        background: linear-gradient(90deg, #00795C 0%, #00A97F 22%, #4BE3BF 44%, #E8C36A 68%, #C9A227 84%, #E2552B 100%);
+    }
+    .step {
+        width: 940px;
+    }
+    :deep(.flow-step-number) {
+        width: 30px;
+        height: 30px;
+        min-width: 30px;
+        min-height: 30px;
+        line-height: 30px;
+        font-size: 14px;
+        background: #FFFFFF;
+        border: 1px solid #D8EEE7;
+        color: #8AA9A0;
+        &.active {
+            background: linear-gradient(120deg, #00795C 0%, #00A97F 48%, #19C6C6 100%);
+            border-color: transparent;
+            color: #FFFFFF;
+            box-shadow: 0 0 0 5px rgba(0, 169, 127, .14), 0 0 0 6px rgba(201, 162, 39, .18), 0 8px 18px -8px rgba(0, 121, 92, .55);
+        }
+    }
+    :deep(.label) {
+        font-size: 15px;
+        color: #8AA9A0;
+        &.active {
+            color: #0B2A24;
+            font-weight: 700;
+        }
+        small {
+            display: block;
+            margin-top: 4px;
+            font-family: "Songti SC", "STSong", "Source Han Serif SC", "Noto Serif SC", "SimSun", serif;
+            font-size: 10px;
+            font-weight: 400;
+            letter-spacing: .22em;
+            color: #A0BDB4;
+            line-height: 1;
+        }
+        &.active small {
+            color: #C08A1E;
+        }
+    }
+    :deep(.flow-step-line) {
+        background-image: linear-gradient(90deg, #C8EFDF 0 6px, transparent 6px 12px);
+        background-size: 12px 1px;
+        background-color: transparent;
+        height: 1px;
+    }
+}
+</style>

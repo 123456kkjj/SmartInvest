@@ -1,0 +1,21 @@
+:root {
+    --el-color-primary: #624AFF;
+    --selected-color: #FFF;
+    --selected-bg-color: linear-gradient( 213deg, #B74AFF 1%, #624AFF 100%);
+
+    --primary-color: #624AFF;
+    --primary-bg-0_1: rgba(98, 74, 255, 0.1);
+    --primary-bg-0_15: rgba(98, 74, 255, 0.15);
+
+    --sidebar-background: linear-gradient( 149deg, #EAF2FF 42%, #E6E7FE 100%);
+    --sidebar-active-menu-bg: #624AFF;
+
+    --aiDoc-container-bg: url("@/assets/img/aiDoc/outline_bg.png");
+    --aiDoc-chat-bg: linear-gradient( 201deg, #E9E6FF 0%, #E6ECFF 4%, #FFFFFF 30%);
+    --aiDoc-step2-bg: linear-gradient(144deg, #DCF9FF 9%, #D4D6FF 41%, #A7BFFF 96%);
+    --aiDoc-step2-title-bg: url('@/assets/img/aiDoc/purple/scene_title_2.png');
+    --aiDoc-step3-title-bg: url('@/assets/img/aiDoc/purple/scene_title_3.png');
+    --aiDoc-step4-bg: linear-gradient( 180deg, rgba(231,235,255,0.9) 5%, rgba(234,243,255,0.924) 31%, #F4F7FF 66%);
+    --aiDoc-step5-bg: url('@/assets/img/aiDoc/blue/scene_bg_5.png');
+    --aiDoc-step5-fileUpload: url('@/assets/img/aiDoc/purple/scene_file_upload_bg.png');
+}

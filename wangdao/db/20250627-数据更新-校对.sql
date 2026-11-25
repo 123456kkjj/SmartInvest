@@ -1,0 +1,5 @@
+INSERT INTO aimodel_doc.write_proofread (id, name, type, keywords, remark, create_id, create_time, update_id, update_time) VALUES (1, '错别字', 0, null, null, 1, '2025-06-12 14:39:13', 1, '2025-06-26 14:25:30');
+INSERT INTO aimodel_doc.write_proofread (id, name, type, keywords, remark, create_id, create_time, update_id, update_time) VALUES (2, '语句不通', 0, null, null, 1, '2025-06-12 14:40:22', 1, '2025-06-26 14:25:24');
+INSERT INTO aimodel_doc.write_proofread (id, name, type, keywords, remark, create_id, create_time, update_id, update_time) VALUES (3, '意识形态', 1, '资本主义,共产党', null, null, '2025-06-12 14:40:22', 1, '2025-06-26 10:48:29');
+INSERT INTO aimodel_doc.write_proofread (id, name, type, keywords, remark, create_id, create_time, update_id, update_time) VALUES (5, '敏感信息', 1, '台湾', null, 1, '2025-06-26 14:41:19', 137, '2025-06-27 09:11:09');
+INSERT INTO aimodel_doc.write_proofread (id, name, type, keywords, remark, create_id, create_time, update_id, update_time) VALUES (6, '个人信息', 1, '邮箱,张三,手机号,身份证', null, 1, '2025-06-26 14:41:36', 137, '2025-06-27 09:49:09');

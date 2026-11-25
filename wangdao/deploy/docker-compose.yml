@@ -1,0 +1,140 @@
+services:
+  mysql:
+    image: mysql:8
+    container_name: wangdao-mysql
+    restart: always
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_PASSWORD}
+      MYSQL_DATABASE: ${MYSQL_DATABASE}
+      TZ: Asia/Shanghai
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_general_ci
+      - --default-time-zone=+08:00
+    ports:
+      - "13306:3306"
+    volumes:
+      - ./data/mysql:/var/lib/mysql
+      - ./init-sql:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-p${MYSQL_PASSWORD}"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+    networks:
+      - wangdao-net
+
+  redis:
+    image: redis:6-alpine
+    container_name: wangdao-redis
+    restart: always
+    command: ["redis-server", "--requirepass", "${REDIS_PASSWORD}", "--appendonly", "yes"]
+    ports:
+      - "16379:6379"
+    volumes:
+      - ./data/redis:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "-a", "${REDIS_PASSWORD}", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+    networks:
+      - wangdao-net
+
+  minio:
+    image: quay.io/minio/minio:latest
+    container_name: wangdao-minio
+    restart: always
+    command: ["server", "/data", "--console-address", ":9001"]
+    environment:
+      MINIO_ROOT_USER: ${AWS_ACCESS_KEY}
+      MINIO_ROOT_PASSWORD: ${AWS_SECRET_KEY}
+    ports:
+      - "19000:9000"
+      - "19001:9001"
+    volumes:
+      - ./data/minio:/data
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:9000/minio/health/live"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+    networks:
+      - wangdao-net
+
+  app:
+    image: ${APP_IMAGE}
+    container_name: wangdao-app
+    restart: always
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+    environment:
+      SPRING_PROFILES_ACTIVE: dev
+      TZ: Asia/Shanghai
+      MYSQL_URL: "jdbc:mysql://mysql:3306/${MYSQL_DATABASE}?useUnicode=true&characterEncoding=UTF-8&useJDBCCompliantTimezoneShift=true&useLegacyDatetimeCode=false&serverTimezone=GMT%2b8&useSSL=false&allowPublicKeyRetrieval=true"
+      MYSQL_USERNAME: root
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD}
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      REDIS_PASSWORD: ${REDIS_PASSWORD}
+      AWS_ACCESS_KEY: ${AWS_ACCESS_KEY}
+      AWS_SECRET_KEY: ${AWS_SECRET_KEY}
+      AWS_S3_TYPE: MINIO
+      AWS_S3_ENDPOINT: http://minio:9000
+      AWS_S3_BUCKETNAME: ${AWS_S3_BUCKETNAME}
+      MILVUS_URI: http://milvus:19530
+    ports:
+      - "18082:8082"
+    volumes:
+      - ./data/app/log:/log
+      - ./data/app/image:/data/wangdao/image
+    networks:
+      - wangdao-net
+
+  # ========== 向量库（可选，profile: milvus）==========
+  etcd:
+    image: dockerhub.grgbanking.com:5000/library/quay.io/coreos/etcd:v3.5.5
+    container_name: wangdao-etcd
+    profiles: ["milvus"]
+    restart: always
+    environment:
+      ETCD_AUTO_COMPACTION_MODE: revision
+      ETCD_AUTO_COMPACTION_RETENTION: 1000
+      ETCD_QUOTA_BACKEND_BYTES: 4294967296
+      ETCD_SNAPSHOT_COUNT: 50000
+    command: ["etcd", "-advertise-client-urls=http://127.0.0.1:2379", "-listen-client-urls=http://0.0.0.0:2379", "--data-dir=/etcd"]
+    volumes:
+      - ./data/etcd:/etcd
+    networks:
+      - wangdao-net
+
+  milvus:
+    image: dockerhub.grgbanking.com:5000/library/milvusdb/milvus:v2.4.0
+    container_name: wangdao-milvus
+    profiles: ["milvus"]
+    restart: always
+    command: ["milvus", "run", "standalone"]
+    environment:
+      ETCD_ENDPOINTS: etcd:2379
+      MINIO_ADDRESS: minio:9000
+      MINIO_ACCESS_KEY_ID: ${AWS_ACCESS_KEY}
+      MINIO_SECRET_ACCESS_KEY: ${AWS_SECRET_KEY}
+    depends_on:
+      - etcd
+      - minio
+    ports:
+      - "19530:19530"
+    volumes:
+      - ./data/milvus:/var/lib/milvus
+    networks:
+      - wangdao-net
+
+networks:
+  wangdao-net:
+    driver: bridge

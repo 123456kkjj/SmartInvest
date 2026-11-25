@@ -1,0 +1,1 @@
+ALTER TABLE `write_template` CHANGE `template_content` `template_content` LONGTEXT NULL COMMENT '解析内容', CHANGE `template_parse_content` `template_parse_content` LONGTEXT NULL COMMENT '素材解析内容';

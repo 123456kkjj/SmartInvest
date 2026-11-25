@@ -1,0 +1,41 @@
+:root {
+    /* ===== 信鸽智投 · 翡翠品牌色 ===== */
+    --xg-jade: #00A97F;
+    --xg-jade-deep: #00795C;
+    --xg-mint: #4BE3BF;
+    --xg-teal: #19C6C6;
+    --xg-gold: #C9A227;
+    --xg-gold-light: #E8C36A;
+    --xg-coral: #E2552B;
+    --xg-lemon: #FFC53D;
+    --xg-ink: #0B2A24;
+    --xg-muted: #5A7B73;
+    --xg-line: #D8EEE7;
+
+    --el-color-primary: #00A97F;
+    --el-color-primary-light-3: #4BE3BF;
+    --el-color-primary-light-5: #8DEED8;
+    --el-color-primary-light-7: #C2F7EB;
+    --el-color-primary-light-8: #DCFBF3;
+    --el-color-primary-light-9: #EDFDF8;
+    --el-color-primary-dark-2: #00795C;
+
+    --selected-color: #FFF;
+    --selected-bg-color: linear-gradient(120deg, #00795C 1%, #00A97F 55%, #19C6C6 100%);
+
+    --primary-color: #00A97F;
+    --primary-bg-0_1: rgba(0, 169, 127, 0.1);
+    --primary-bg-0_15: rgba(0, 169, 127, 0.15);
+
+    --sidebar-background: linear-gradient(180deg, #FFFFFF 0%, #F4FDF9 62%, #ECFBF5 100%);
+    --sidebar-active-menu-bg: #00A97F;
+
+    --aiDoc-container-bg: linear-gradient(180deg, #F6FCF9 0%, #EDFBF5 100%);
+    --aiDoc-chat-bg: linear-gradient(180deg, #EFFCF7 0%, #FFFFFF 34%);
+    --aiDoc-step2-bg: linear-gradient(144deg, #E6FFF7 14%, #D8FBF0 41%, #C8F7EA 96%);
+    --aiDoc-step2-title-bg: none;
+    --aiDoc-step3-title-bg: none;
+    --aiDoc-step4-bg: linear-gradient(180deg, rgba(235,253,246,0.92) 5%, rgba(244,255,251,0.94) 31%, #FBFEFC 66%);
+    --aiDoc-step5-bg: linear-gradient(160deg, #EDFDF7 0%, #FFFFFF 100%);
+    --aiDoc-step5-fileUpload: linear-gradient(160deg, #F5FFFB 0%, #FFFFFF 100%);
+}

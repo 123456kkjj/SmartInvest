@@ -1,0 +1,69 @@
+variables:
+  NAMESPACES: wangdao
+  # 公司私有镜像仓库（GitLab 内置 Registry 不可用，硬编码）
+  REGISTRY: dockerhub.grgbanking.com:5000
+  APP_IMAGE: $REGISTRY/$CI_PROJECT_PATH:$CI_COMMIT_REF_SLUG
+
+stages:
+  - build
+  - package
+  - deploy
+
+# 触发流水线的分支
+.branch_rules: &branch_rules
+  only:
+    refs:
+      - dev-wuzefan
+
+# ---------------- 阶段1：编译校验 ----------------
+job_build:
+  stage: build
+  image: dockerhub.grgbanking.com:5000/runner/maven:3-jdk-8-local-v1.3
+  tags:
+    - wangdao-devops-docker
+  script:
+    - echo "===== mvn compile start ====="
+    - mvn clean compile
+  <<: *branch_rules
+
+# ---------------- 阶段2：打 jar + 做镜像 + 推镜像仓库 ----------------
+job_package:
+  stage: package
+  image: dockerhub.grgbanking.com:5000/runner/maven:3-jdk-8-local-v1.3
+  tags:
+    - wangdao-devops-docker
+  script:
+    - echo "===== mvn package start ====="
+    - mvn clean package -DskipTests
+    - 'echo "===== docker build & push : $APP_IMAGE ====="'
+    - docker info
+    - echo "$REGISTRY_PASSWORD" | docker login -u "$REGISTRY_USER" --password-stdin "$REGISTRY" || true
+    - docker build -f Dockerfile -t "$APP_IMAGE" .
+    - docker push "$APP_IMAGE"
+    - docker rmi "$APP_IMAGE"
+  <<: *branch_rules
+
+# ---------------- 阶段3：部署到测试服务器 ----------------
+job_deploy:
+  stage: deploy
+  image: dockerhub.grgbanking.com:5000/runner/maven:3-jdk-8-local-v1.3
+  tags:
+    - wangdao-devops-docker
+  before_script:
+    # 确保有 ssh / scp / ssh-agent 客户端
+    - command -v ssh >/dev/null 2>&1 || (apt-get update -y && apt-get install -y openssh-client)
+    - eval $(ssh-agent -s)
+    # 载入私钥（tr -d '\r' 清除 Windows 回车符）
+    - echo "$DEPLOY_SSH_KEY" | tr -d '\r' | ssh-add -
+    - mkdir -p ~/.ssh && chmod 700 ~/.ssh
+  script:
+    - echo "===== deploy to $DEPLOY_USER@$DEPLOY_HOST:$DEPLOY_DIR ====="
+    # 1) 目标服务器创建部署目录
+    - ssh -o StrictHostKeyChecking=no $DEPLOY_USER@$DEPLOY_HOST "mkdir -p $DEPLOY_DIR"
+    # 2) 同步部署文件（compose / 部署脚本 / env 模板）
+    - scp -o StrictHostKeyChecking=no -r deploy/docker-compose.yml deploy/deploy.sh deploy/.env.example $DEPLOY_USER@$DEPLOY_HOST:$DEPLOY_DIR/
+    # 3) 远程执行部署脚本：拉新镜像 + docker-compose 拉起（含中间件）
+    - |
+      ssh -o StrictHostKeyChecking=no $DEPLOY_USER@$DEPLOY_HOST \
+        "cd $DEPLOY_DIR && chmod +x deploy.sh && ./deploy.sh '$APP_IMAGE' '$REGISTRY' '$REGISTRY_USER' '$REGISTRY_PASSWORD'"
+  <<: *branch_rules

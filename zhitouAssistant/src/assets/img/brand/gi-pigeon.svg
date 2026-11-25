@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="56" viewBox="0 0 64 56" fill="none">
+  <defs>
+    <linearGradient id="bubble" x1="8" y1="4" x2="56" y2="52" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#00795C"/>
+      <stop offset=".52" stop-color="#00A97F"/>
+      <stop offset="1" stop-color="#19C6C6"/>
+    </linearGradient>
+    <filter id="shadow" x="-20%" y="-20%" width="140%" height="150%">
+      <feDropShadow dx="0" dy="3" stdDeviation="4" flood-color="#00543F" flood-opacity=".28"/>
+    </filter>
+  </defs>
+  <path d="M9 3h46a7 7 0 0 1 7 7v27a7 7 0 0 1-7 7H27l-13 9 2.5-9H9a7 7 0 0 1-7-7V10a7 7 0 0 1 7-7Z" fill="url(#bubble)" filter="url(#shadow)"/>
+  <path d="M9 3h46a7 7 0 0 1 7 7v27a7 7 0 0 1-7 7H27l-13 9 2.5-9H9a7 7 0 0 1-7-7V10a7 7 0 0 1 7-7Z" stroke="#E8C36A" stroke-opacity=".55" stroke-width="1"/>
+  <g transform="translate(17 13) scale(1.16)" stroke="#FFFFFF" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M16 7h.01" stroke="#FFD23F" stroke-width="2.4"/>
+    <path d="M3.4 18H12a8 8 0 0 0 8-8V7a4 4 0 0 0-7.28-2.3L2 20"/>
+    <path d="m20 7 2 .5-2 .5"/>
+    <path d="M10 18v3M14 17.75V21"/>
+    <path d="M7 18a6 6 0 0 0 3.84-10.61"/>
+  </g>
+  <circle cx="52.5" cy="12.5" r="5.2" fill="#FFD23F"/>
+  <path d="M50.3 12.5h4.4M52.5 10.3v4.4" stroke="#00795C" stroke-width="1.2" stroke-linecap="round"/>
+</svg>

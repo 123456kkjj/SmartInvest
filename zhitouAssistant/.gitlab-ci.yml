@@ -1,0 +1,71 @@
+variables:
+  NAMESPACES: wangdao
+  MODULE_NAME: wangdao-doc-ui
+  LAW_MODULE_NAME: wangdao-law-ui
+
+stages:
+  - npm-build
+  - docker
+
+cache:
+  paths:
+    - ./node_modules
+
+# 望道大模型正常cicd流程
+normal-npm-build:
+  stage: npm-build
+  #只在dify_09分支触发
+  only: 
+    - dify_09
+  cache:
+    paths:
+      - ./node_modules
+    policy: pull
+  #将产物提取到gitlab上可供下载
+  artifacts:
+    paths:
+      - target1/dist
+  # 指定 node 镜像来编译
+  image: dockerhub.grgbanking.com:5000/web/node:16.15-alpine
+  #tags指定runner构建，devops-docker是runner的标签
+  tags:
+    - wangdao-devops-docker
+  #执行该阶段命令 
+  script:
+    - mkdir -p target1/dist
+    - yarn install --prefer-offline
+    - yarn add typescript@5.8.3 -D 
+    - yarn run build
+    - cp -r dist/ target1
+
+# 正常版本
+normal-docker-build:
+  stage: docker
+  only: 
+    - dify_09
+  tags:
+    - wangdao-devops-docker
+  cache:
+   paths:
+     - ./node_modules
+   policy: pull
+  script:
+    - |
+      cp nginx.conf ./target1/
+      #构建和推送开发环境的镜像
+      echo $CI_REGISTRY
+      echo ${CI_PROJECT_PATH}
+      echo $CI_COMMIT_REF_SLUG
+      #CI_REGISTRY为空时(项目未启用GitLab Container Registry)使用内部镜像仓库
+      REGISTRY=${CI_REGISTRY:-dockerhub.grgbanking.com:5000}
+      #镜像名=仓库地址/项目名:分支合并标签
+      CI_REGISTRY_IMAGE=$REGISTRY/${CI_PROJECT_PATH}:$CI_COMMIT_REF_SLUG
+      CI_REGISTRY_IMAGE=$(echo "$CI_REGISTRY_IMAGE" | tr '[:upper:]' '[:lower:]')
+      echo $CI_REGISTRY_IMAGE
+      ls -l ./target1
+      #打包镜像
+      docker build -t "$CI_REGISTRY_IMAGE" -f ./Dockerfile ./target1
+      #推送到仓库
+      docker push "$CI_REGISTRY_IMAGE"
+      #删除runner环境的镜像
+      docker rmi "$CI_REGISTRY_IMAGE"
