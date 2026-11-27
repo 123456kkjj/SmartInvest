@@ -16,6 +16,37 @@
 | MinerU 云 API | https://mineru.net | 文档解析改为官方云 API，后端启动需注入 `MINERU_TOKEN`（不写代码/仓库）；本地不再需要 8000 端口容器 |
 | Milvus / Gotenberg | 19530 / 13000 | `D:\DevRoot\Tools\ai-stack` 下 `docker compose up -d`（Gotenberg 仍用于 HTML/扫描件转 PDF） |
 
+## 2026-11-27 P1 后端离线授权模块（激活 / 验签 / 试用 / 容错）
+
+**目标**：为单机版提供离线授权闭环：机器码 → 私钥签发激活码 → 客户端验签激活 → 状态查询。
+
+**新增**（包 `com.grgbanking.wangdao.base.license`）：
+- `LicensePayload`：授权载荷 `{v,id,cust,mc,cap,iat,exp}`，`exp=0` 永久。
+- `LicenseCrypto`：RSA-2048 + `SHA256withRSA`，PEM 读写、密钥对生成。
+- `LicenseCodec`：激活码 = `base64url(payloadJson) + "." + base64url(signature)`。
+- `LicenseProperties`：`app.license.*`（`enabled` 默认 false、`public-key`、`data-dir`、`trial-days` 默认 7）。
+- `LicenseStore`：本地 `license.json`（激活记录 + 因子指纹快照）与 `trial.json`（首次启动时间）。
+- `LicenseService`：状态机 `DISABLED/TRIAL/ACTIVATED/EXPIRED/INVALID`；激活时**严格匹配机器码**，激活后按**因子指纹容错 ≥3**（少因子自动收敛）；公钥缓存。
+- `LicenseController`：`GET /app/license/status`、`POST /app/license/activate`（登录前可访问）。
+- `tool/LicenseKeyGenerator`：生成密钥对；`tool/LicenseGenerator`：用私钥签发激活码。
+
+**配置/安全**：
+- `application.yml` 新增 `app.license` 段（默认 `enabled=false`，企业版不受影响；单机版安装器设 `LICENSE_ENABLED=true`）。
+- `SecurityConfig` 放行 `/app/license/**`。
+- 内置公钥 `resources/license/license-public.pem`（对应私钥在 `D:\DevRoot\DevProject\license-keys\license-private.pem`，**项目外、严禁入库**）。
+- `.gitignore` 增加 `license-private.pem` 兜底。
+
+**测试（`LicenseServiceTest` + `MachineCodeServiceTest`）**：
+- 试用 → 激活 → 已激活；错误机器码拒绝；篡改拒绝；到期拒绝；容错 5 中 3 通过 / 2 中 2 通过。
+- `mvn -q "-Dtest=MachineCodeServiceTest,LicenseServiceTest" test` 通过；`mvn -q -DskipTests compile` 通过。
+
+**注意**：
+- 离线授权的通病：用户删本地 `trial.json`/`license.json` 可重置试用，后续可加多位置校验/服务端兜底。
+- 激活码为字符串（RSA 签名较长，约 600 字符），复制粘贴使用。
+- 待做：未激活拦截器、前端激活页、签发工具打包。
+
+**回滚**：删除 `base/license` 包与 `resources/license/license-public.pem`；还原 `application.yml` 的 `app.license` 段、`SecurityConfig` 的 `/app/license/**`、`.gitignore` 的私钥规则。
+
 ## 2026-11-27 P0 机器码采集 POC 完成（feature/single-machine-license）
 
 **目标**：验证 Windows 下能否稳定采集硬件指纹并生成机器码，为离线激活打地基。

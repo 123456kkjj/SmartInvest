@@ -60,3 +60,10 @@ system:
 # 运行期读取，前端通过 GET /app/info 获取；切换形态后重启后端并刷新前端即可生效
 app:
   mode: ${APP_MODE:enterprise}
+  # ==================== 离线授权（单机版；默认关闭，企业版不受影响） ====================
+  license:
+    enabled: ${LICENSE_ENABLED:false}
+    # 公钥随包内置；私钥仅签发工具本机保存，禁止入库
+    public-key: ${LICENSE_PUBLIC_KEY:classpath:license/license-public.pem}
+    data-dir: ${LICENSE_DATA_DIR:${user.home}/.wangdao/license}
+    trial-days: ${LICENSE_TRIAL_DAYS:7}

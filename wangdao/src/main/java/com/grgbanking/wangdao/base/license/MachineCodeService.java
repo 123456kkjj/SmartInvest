@@ -53,7 +53,21 @@ public class MachineCodeService {
     /**
      * 采集并生成机器码信息。
      */
+    private volatile MachineCodeInfo cachedInfo;
+
     public MachineCodeInfo info() {
+        if (cachedInfo != null) {
+            return cachedInfo;
+        }
+        synchronized (this) {
+            if (cachedInfo == null) {
+                cachedInfo = doInfo();
+            }
+            return cachedInfo;
+        }
+    }
+
+    private MachineCodeInfo doInfo() {
         Map<String, String> raw = collectFactors();
         Map<String, String> hashes = new LinkedHashMap<>();
         raw.forEach((key, value) -> hashes.put(key, sha256Hex(value).substring(0, 16)));
