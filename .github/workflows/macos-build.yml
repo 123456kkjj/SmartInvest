@@ -1,0 +1,75 @@
+name: Build macOS Package
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - feature/macos
+
+jobs:
+  build-macos:
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Build frontend
+        run: |
+          cd zhitouAssistant
+          npm install
+          npx vue-cli-service build
+
+      - name: Build backend jar
+        run: |
+          mkdir -p wangdao/src/main/resources/static
+          cp -R zhitouAssistant/dist/* wangdao/src/main/resources/static/
+          cd wangdao
+          mvn -q -DskipTests package
+
+      - name: Prepare payload
+        run: |
+          set -e
+          MACOS_DIR=wangdao/deploy/macos
+          PAYLOAD=$MACOS_DIR/payload
+          rm -rf "$PAYLOAD"
+          mkdir -p "$PAYLOAD/app" "$PAYLOAD/sql" "$PAYLOAD/minio" "$PAYLOAD/redis" "$PAYLOAD/mysql" "$PAYLOAD/runtime"
+
+          echo "JAVA_HOME=$JAVA_HOME"
+          rsync -a --exclude jmods "$JAVA_HOME/" "$PAYLOAD/runtime/"
+
+          cp wangdao/target/smartinvest-0.1-SNAPSHOT.jar "$PAYLOAD/app/smartinvest.jar"
+          cp "$MACOS_DIR"/sql/*.sql "$PAYLOAD/sql/"
+          cp "$MACOS_DIR"/init-db.sh "$MACOS_DIR"/start-services.sh "$MACOS_DIR"/stop.sh "$MACOS_DIR"/SmartInvest.command "$PAYLOAD/"
+          chmod +x "$PAYLOAD"/*.sh "$PAYLOAD"/SmartInvest.command
+
+          curl -fsSL https://dl.min.io/server/minio/release/darwin-arm64/minio -o "$PAYLOAD/minio/minio"
+          chmod +x "$PAYLOAD/minio/minio"
+
+          brew install redis
+          REDIS_PREFIX=$(brew --prefix redis)
+          cp "$REDIS_PREFIX"/bin/redis-server "$PAYLOAD/redis/"
+          cp "$REDIS_PREFIX"/etc/redis.conf "$PAYLOAD/redis/redis.conf" || true
+          chmod +x "$PAYLOAD/redis/redis-server"
+
+          curl -fsSL "https://dev.mysql.com/get/Downloads/MySQL-8.0/mysql-8.0.40-macos14-arm64.tar.gz" -o /tmp/mysql.tar.gz
+          tar -xzf /tmp/mysql.tar.gz -C /tmp
+          cp -R /tmp/mysql-8.0.40-macos14-arm64/. "$PAYLOAD/mysql/"
+          chmod +x "$PAYLOAD/mysql/bin/"* || true
+
+      - name: Build pkg
+        run: |
+          cd wangdao/deploy/macos
+          bash build-pkg.sh
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SmartInvest-macOS
+          path: wangdao/deploy/macos/SmartInvest.pkg
