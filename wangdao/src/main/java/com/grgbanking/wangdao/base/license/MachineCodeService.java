@@ -20,6 +20,8 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.TimeUnit;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /**
  * 机器码采集与容错比对（P0 POC）。
@@ -93,6 +95,18 @@ public class MachineCodeService {
             putIfValid(factors, "cpu", execPs("(Get-CimInstance Win32_Processor).ProcessorId"));
             putIfValid(factors, "disk", execPs(
                     "(Get-CimInstance Win32_DiskDrive | Where-Object {$_.Index -eq 0}).SerialNumber"));
+        } else if (os.contains("mac")) {
+            // macOS：IOPlatformUUID（唯一）、整机序列号、启动盘 Volume UUID、芯片型号
+            String ioreg = exec("ioreg", "-rd1", "-c", "IOPlatformExpertDevice");
+            putIfValid(factors, "machineGuid", matchQuoted(ioreg, "IOPlatformUUID"));
+            String hardware = exec("system_profiler", "SPHardwareDataType");
+            putIfValid(factors, "baseboard", parseColonValue(hardware, "Serial Number (system)"));
+            String cpu = parseColonValue(hardware, "Chip");
+            if (cpu.isEmpty()) {
+                cpu = parseColonValue(hardware, "Processor Name");
+            }
+            putIfValid(factors, "cpu", cpu);
+            putIfValid(factors, "disk", parseColonValue(exec("diskutil", "info", "/"), "Volume UUID"));
         }
         putIfValid(factors, "mac", primaryMac());
         return factors;
@@ -191,6 +205,30 @@ public class MachineCodeService {
             }
         } catch (Exception e) {
             log.warn("采集 MAC 失败：{}", e.getMessage());
+        }
+        return "";
+    }
+
+    private String matchQuoted(String text, String key) {
+        if (text == null) {
+            return "";
+        }
+        Matcher matcher = Pattern.compile("\"" + Pattern.quote(key) + "\"\\s*=\\s*\"([^\"]+)\"").matcher(text);
+        return matcher.find() ? matcher.group(1) : "";
+    }
+
+    private String parseColonValue(String text, String key) {
+        if (text == null) {
+            return "";
+        }
+        for (String line : text.split("\\r?\\n")) {
+            String trimmed = line.trim();
+            if (trimmed.startsWith(key)) {
+                int idx = trimmed.indexOf(':');
+                if (idx >= 0) {
+                    return trimmed.substring(idx + 1).trim();
+                }
+            }
         }
         return "";
     }
