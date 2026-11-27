@@ -16,6 +16,22 @@
 | MinerU 云 API | https://mineru.net | 文档解析改为官方云 API，后端启动需注入 `MINERU_TOKEN`（不写代码/仓库）；本地不再需要 8000 端口容器 |
 | Milvus / Gotenberg | 19530 / 13000 | `D:\DevRoot\Tools\ai-stack` 下 `docker compose up -d`（Gotenberg 仍用于 HTML/扫描件转 PDF） |
 
+## 2026-11-27 P1.7 厂商签发脚本（gen-keys / sign-license）
+
+**新增**（`wangdao/tools/`，纯英文批处理，避免 cmd 按 ANSI 解析中文破坏语法）：
+- `gen-keys.bat`：生成 RSA 密钥对，默认输出 `D:\DevRoot\DevProject\license-keys`（项目外，不入库），可传参覆盖。
+- `sign-license.bat`：签发激活码；首次自动执行 `mvn dependency:copy-dependencies`；私钥默认 `..\..\license-keys\license-private.pem`，支持环境变量 `LICENSE_PRIVATE_KEY` 覆盖。
+
+**用法**：
+```bat
+cd wangdao
+tools\sign-license.bat <机器码> [客户名] [有效天数，0=永久] [授权编号]
+```
+
+**验证**：本机签发成功，输出激活码字符串（与内置公钥同一密钥对）。
+
+**回滚**：删除 `wangdao/tools/` 两个 bat。
+
 ## 2026-11-27 P1.6 前端激活页 + 授权拦截
 
 **新增**：
