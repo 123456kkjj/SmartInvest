@@ -84,7 +84,7 @@ router.beforeEach(async (to, from, next) => {
             autoLoginTried = true
             try {
                 const res: any = await request({ url: '/app/auto-login', method: 'post' })
-                const newToken = res?.data?.token
+                const newToken = res?.data?.Authorization || res?.data?.token
                 if (newToken) {
                     setToken(newToken)
                     next({ path: to.path, query: to.query, replace: true })
