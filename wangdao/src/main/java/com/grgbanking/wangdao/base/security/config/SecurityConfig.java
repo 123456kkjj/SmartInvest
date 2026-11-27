@@ -89,7 +89,10 @@ public class SecurityConfig {
                 // 对于登录接口 允许匿名访问 anonymous 仅允许匿名用户访问,如果登录了访问 反而没权限
                 .antMatchers("/login", "/captcha", "/slide", "/appLogin", "/hubLogin", "/oaLogin").permitAll()
                 // 静态资源，可匿名访问
-                .antMatchers(HttpMethod.GET, "/", "/*.html", "/**/*.html", "/**/*.css", "/**/*.js", "/profile/**","/*.ico").permitAll()
+                .antMatchers(HttpMethod.GET, "/", "/*.html", "/**/*.html", "/**/*.css", "/**/*.js",
+                        "/**/*.svg", "/**/*.png", "/**/*.jpg", "/**/*.jpeg", "/**/*.gif", "/**/*.ico",
+                        "/**/*.woff", "/**/*.woff2", "/**/*.ttf", "/**/*.eot", "/**/*.json",
+                        "/profile/**", "/*.ico").permitAll()
                 // 文档
                 .antMatchers("/swagger-ui.html","/doc.html/**", "/swagger-resources/**", "/webjars/**", "/*/api-docs", "/druid/**","/doc.html").permitAll()
                 // 无需权限访问

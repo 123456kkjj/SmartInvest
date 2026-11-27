@@ -87,7 +87,15 @@ router.beforeEach(async (to, from, next) => {
                 const newToken = res?.data?.Authorization || res?.data?.token
                 if (newToken) {
                     setToken(newToken)
-                    next({ path: to.path, query: to.query, replace: true })
+                    localStorage.setItem('clientId', String(Math.random() * 10000000).slice(0, 6))
+                    try {
+                        // 与正常登录一致：加载用户信息、菜单、权限
+                        await store.dispatch('user/getUserInfo')
+                    } catch (e) {
+                        // 加载失败不阻塞进入，避免死循环
+                    }
+                    const target = (to.path === '/login' || to.path === '/') ? '/aiDoc/myFiles' : to.path
+                    next({ path: target, query: to.query, replace: true })
                     return
                 }
             } catch (e) {
