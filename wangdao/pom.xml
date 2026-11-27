@@ -10,11 +10,11 @@
     </parent>
 
 
-    <name>wangdao</name>
+    <name>SmartInvest</name>
     <description>望道大模型系统</description>
 
     <groupId>com.grgbanking</groupId>
-    <artifactId>wangdao</artifactId>
+    <artifactId>smartinvest</artifactId>
     <version>0.1-SNAPSHOT</version>
 
 

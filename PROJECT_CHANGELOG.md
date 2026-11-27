@@ -16,6 +16,36 @@
 | MinerU 云 API | https://mineru.net | 文档解析改为官方云 API，后端启动需注入 `MINERU_TOKEN`（不写代码/仓库）；本地不再需要 8000 端口容器 |
 | Milvus / Gotenberg | 19530 / 13000 | `D:\DevRoot\Tools\ai-stack` 下 `docker compose up -d`（Gotenberg 仍用于 HTML/扫描件转 PDF） |
 
+## 2026-11-27 P4 零配置单机安装包（内嵌 MySQL）+ 改名 SmartInvest
+
+**产物**：`D:\DevRoot\DevProject\installer\output\SmartInvestSetup.exe`（389 MB）。
+
+**内嵌组件（客户零配置）**：
+- JRE（jlink 76MB）、后端 + 前端（`smartinvest.jar`）、MySQL 8.0.46、Redis、MinIO。
+- 端口隔离：MySQL 3307、Redis 6380、MinIO 9100/9101、后端 8082，避免与本机已有服务冲突。
+- 首次启动 `init-db.bat` 自动：`mysqld --initialize-insecure` → 建库 → 导入 `sql/00-init.sql`（建库）、`01-schema.sql`（54 张表结构）、`02-data.sql`（sys_* 基础数据 84KB）、`03-user.sql`（admin，无明文密码）→ 启动。
+- 用户数据/授权/日志在 `%LOCALAPPDATA%\XingeSingle`（目录未改名，兼容已有测试数据）。
+- 安装向导不再要求输入 MySQL 密码。
+
+**基础数据来源**：从本机 `aimodel_doc` 用 mysqldump 导出；已剔除 `llm_model_config`（含 API Key）、`app_wd_config`（含外部密钥）、`chat_*`/`t_generator_config`，`sys_user.passwd_plaintext` 置 NULL。
+
+**启动体验**：
+- `launcher.ps1`（PowerShell WinForms）：双击桌面图标显示「正在启动，请稍候…」，隐藏命令行，就绪后自动用 Edge 独立窗口打开；超时弹友好提示。
+- 桌面/开始菜单快捷方式指向 launcher（通过 powershell 隐藏窗口）。
+
+**改名 SmartInvest**（用户选择：对外名称 + 模块/artifactId，Java 包名不变）：
+- pom `<name>SmartInvest</name>`、`<artifactId>smartinvest</artifactId>`，jar 名 `smartinvest-0.1-SNAPSHOT.jar`。
+- 前端 `package.json name=smartinvest`。
+- 安装包 `SmartInvestSetup.exe`、安装目录 `{autopf}\SmartInvest`、应用名 SmartInvest。
+- 启动器窗口标题 SmartInvest。
+- 未改：Java 包名 `com.grgbanking.wangdao`、数据库名 `aimodel_doc`、MinIO bucket `wangdao-web`、前端中文品牌「信鸽标投」。
+
+**验证**：本机用内嵌实例完整跑通——MySQL 3307 初始化成功（54 表、admin、41 菜单、98 字典）；Redis 6380、MinIO 9100、后端 8082；`/api/app/info`、`/api/app/license/status`(TRIAL)、`/api/app/auto-login`(返回 Authorization token) 全部 200。
+
+**说明**：
+- 安装包未签名，SmartScreen 可能提示未知发布者。
+- 旧验证版 `XingeSingleSetup.exe` 仍保留在 output，可删除。
+
 ## 2026-11-27 P3 单机版验证安装包（Inno Setup）
 
 **产物**：`D:\DevRoot\DevProject\installer\output\XingeSingleSetup.exe`（329 MB，未签名）。
