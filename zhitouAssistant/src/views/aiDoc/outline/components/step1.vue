@@ -2,7 +2,7 @@
     <div class="container">
         <div class="container-content">
             <div class="upload-card">
-                <g-btn-upload class="upload-area" :showFileList="false" :auto-upload="false" :sizeLimitMB="100" acceptType=".doc, .docx, .pdf, .txt" v-model:data="page.fileList"
+                <g-btn-upload class="upload-area" :drag="true" :multiple="true" :showFileList="false" :auto-upload="false" :sizeLimitMB="100" acceptType=".pdf, .doc, .docx, .ppt, .pptx, .xls, .xlsx, .png, .jpg, .jpeg, .bmp, .webp, .gif, .txt, .md" v-model:data="page.fileList"
                 @fileChange="fileUploadChange"
             >
                     <template #main>
@@ -11,7 +11,7 @@
                             <div class="hero-left">
                                 <div class="eyebrow">TENDER&nbsp;DOSSIER&nbsp;/&nbsp;招标文件</div>
                                 <div class="title">将招标文件<em>拖拽</em>到此处<br>或点击上传</div>
-                                <div class="sub">支持 Word、PDF、TXT 格式，单个文件不超过 15MB</div>
+                                <div class="sub">支持 PDF、Word、Excel、PPT、图片、TXT 格式，单个文件不超过 100MB</div>
                                 <div class="hero-actions">
                                     <div class="select-btn">
                                         <el-icon class="btn-icon"><UploadFilled /></el-icon>
@@ -81,8 +81,8 @@
                         </div>
                         <div class="hero-foot">
                             <span class="foot-label">投递须知</span>
-                            <span class="foot-item">支持 DOC / DOCX / PDF / TXT</span>
-                            <span class="foot-item">单文件不超过 15MB</span>
+                            <span class="foot-item">支持 PDF / DOC / DOCX / XLS / XLSX / PPT / PPTX / 图片 / TXT</span>
+                            <span class="foot-item">单文件不超过 100MB</span>
                             <span class="foot-item">支持多文件投递</span>
                             <span class="foot-sign">信鸽已就位&nbsp;·&nbsp;使命必达</span>
                         </div>
@@ -92,7 +92,7 @@
             </div>
             <!-- :closeAction="page.closeAction" dynamicKey="taskId"  前端动态id去掉 -->
             <div class="file-list-wrap">
-                <g-analysis-files :action="page.analysisUrl"  showFileCard accept=".doc, .docx, .pdf, .txt" v-model:isUploading="page.isUploadingFile" v-model:data="page.fileList" :useAxiosWithHeaders="true" :apiKey="DifyBidApiKey" ></g-analysis-files>
+                <g-analysis-files :action="page.analysisUrl"  showFileCard accept=".pdf, .doc, .docx, .ppt, .pptx, .xls, .xlsx, .png, .jpg, .jpeg, .bmp, .webp, .gif, .txt, .md" v-model:isUploading="page.isUploadingFile" v-model:data="page.fileList" :useAxiosWithHeaders="true" :apiKey="DifyBidApiKey" ></g-analysis-files>
             </div>
         </div>
         <div class="footer">
@@ -116,18 +116,17 @@ import { computed, defineComponent, nextTick, onMounted, reactive, ref, toRefs, 
 import { useRouter } from 'vue-router'
 import store from '@/store'
 import pageData from './service/step3PageService'
-import { writeArticle ,wdConfigDefault,wudaoChatDetail,configPageQuery,runWorkflow ,outlineAgentInfo,requireAgentInfo,towAgentInfo,stepAgentInfo,bidAgentInfo,extractBidTemplate} from './service/api'
+import { bidAgentInfo, wudaoChatDetail, extractBidTemplate } from '@/agent/api'
 import { ElMessageBox, ElMessage } from "element-plus"
 import modal , { destroyAllModals } from '@/utils/modal'
 import getThemeConfig from '@/theme/index'
 import { deepCopy } from '@/utils'
-import { outline } from './service/api'
 import { sseService, setErrorMessage, setTiper, clearTiper } from '@/utils/sseCopy';
 import { toTreeData,toTreeData22,toTreeData3,tileData,toRichText, } from '../../docEditor/service/editor'
-import { chatMessages } from './service/messages'
-import { getOutLineWorkFlow }from './service/workflow'
-import { axiosWithHeaders,DifyApiKey,DifyOutlineApikey,DifyRequireApikey,DifyStepApiKey,DifyApiKeyCon, DifyBidApiKey, userID, DifyKeyApiKey } from '@/utils/header'
+import { axiosWithHeaders, userID } from '@/utils/header'
+import { DifyBidApiKey } from '@/agent/apiKeys'
 import { parseFileWithMineruFull } from './service/mineru'
+import { toDraftFile, saveDraftMeta, loadDraftMeta, saveDraftBlob, loadDraftBlob, removeDraftBlob } from './service/draftStore'
 import localforage from 'localforage'
 export default defineComponent({
     props: {
@@ -205,6 +204,56 @@ export default defineComponent({
         watch(() => state.page.fileList, () => {
             updateFormFiles()
         }, { deep: true })
+
+        // ===== 上传 / 解析草稿持久化（IndexedDB）：刷新或误关后可恢复文件与解析结果 =====
+        let persistTimer: any = null
+        let lastDraftUids: string[] = []
+        const persistDraftMeta = () => {
+            clearTimeout(persistTimer)
+            persistTimer = setTimeout(() => {
+                saveDraftMeta({
+                    updatedAt: Date.now(),
+                    files: (state.page.fileList || []).map(toDraftFile),
+                    parseText: state.form.parseText,
+                    parseBlocks: state.form.parseBlocks,
+                }).catch(e => console.warn('[draft] 保存解析草稿失败', e))
+            }, 400)
+        }
+        watch(() => state.page.fileList, () => {
+            const uids = (state.page.fileList || []).map((item: any) => String(item?.uid ?? item?.name ?? ''))
+            // 文件被移除时同步删除对应 blob，避免 IndexedDB 占用持续增长
+            lastDraftUids.filter(uid => uid && !uids.includes(uid)).forEach(uid => removeDraftBlob(uid))
+            lastDraftUids = uids
+            persistDraftMeta()
+        }, { deep: true })
+        watch(() => [state.form.parseText, state.form.parseBlocks], () => persistDraftMeta())
+        // 恢复上次未完成的上传/解析草稿
+        const restoreDraft = async () => {
+            if (state.page.fileList?.length) {
+                lastDraftUids = state.page.fileList.map((item: any) => String(item?.uid ?? item?.name ?? ''))
+                return
+            }
+            try {
+                const draft = await loadDraftMeta()
+                if (!draft?.files?.length) return
+                const items: any[] = []
+                for (const f of draft.files) {
+                    const raw = f.uid ? await loadDraftBlob(f.uid) : null
+                    items.push({ ...f, raw: raw || undefined })
+                }
+                state.page.fileList = items
+                lastDraftUids = items.map(i => String(i.uid))
+                if (draft.parseText) state.form.parseText = draft.parseText
+                if (draft.parseBlocks?.length) state.form.parseBlocks = draft.parseBlocks
+                if (!state.form.title && items[0]?.name) state.form.title = items[0].name
+                // 记录已解析文件名：刷新后点下一步可复用解析全文，不再重复解析
+                if (!state.form.tenderFileName && items[0]?.name) state.form.tenderFileName = items[0].name
+                emit('update:fileList', state.page.fileList)
+                emit('update:data', state.form)
+            } catch (e) {
+                console.warn('[draft] 恢复解析草稿失败', e)
+            }
+        }
 
         let isSendable = computed(() => {
             const isExistFail = state.page.fileList?.some(item => item.status === 'fail') // 存在解析失败的文件
@@ -442,365 +491,6 @@ export default defineComponent({
             console.log('closeRequireCb----',state.requireData);
             state.form.summary = state.requireData 
         }
-        // 执行工作流获取大纲
-        const runWorkflows = ()=>{
-            let files = []
-            state.isWaitingAnswer = true
-            files = state.page.fileList.map((item)=>{
-                return {
-                    type: "document",
-                    transfer_method: "local_file",
-                    url: item.preview_url,
-                    upload_file_id: item.id
-                }
-            })
-            state.form.title =  state.page.fileList[0].name;
-            getOutLineWorkFlow({
-                onStart: async (params) => {
-                    console.log('onStart----'); 
-                },
-                onPending: async (data) => {
-                    // console.log('onPending----',data);
-                     state.isWaitingAnswer = false
-                     state.isChatting = true
-                      if(data.task_id){
-                       data.task_id = state.taskId
-                    }
-                    if(data.workflow_run_id){
-                        data.workflow_run_id = state.workflowRunId
-                    }
-                },
-                onEnd: (res) => {
-                    // console.log('onEnd----',res);
-                    state.isChatting = false
-                    state.isAnswerStart = false
-                    if(res.data){
-                        if(res.data.status === 'succeeded') {// 执行状态:running / succeeded / failed / stopped
-                            let outLineStr = res.data.outputs.out
-                            state.form.outline = toTreeData3(outLineStr);
-                            emit('nextStep')
-                            destroyAllModals()
-                        }else if(res.data.status === 'failed'){
-                            ElMessage.warning(res.data.error||'大纲生成失败，请稍后重试')
-                        } else if(res.data.status === 'stopped'){
-                            ElMessage.info('工作流已被手动停止')
-                        }else if(res.data.status === 'running'){
-                            ElMessage.warning('工作流仍在运行中，请稍后查看结果')
-                        }else{
-                            ElMessage.warning(`未知状态: ${res.data.status}`)
-                        }
-                    }else{
-                        // ElMessage.warning(`未知状态: ${res.data.status}`)
-                    }
-                     destroyAllModals()
-                },
-                onError: (error) => {
-                    console.log(error);
-                    destroyAllModals()
-                },
-                onFormEmpty: () => {
-                     destroyAllModals()
-                },
-                config: {
-                    header: DifyOutlineApikey,
-                    url: 'v1/workflows/run',
-                    method: 'post',
-                    body: {
-                        "inputs": {
-                            files,
-                        },
-                        "response_mode": "streaming",
-                        "user": state.outlineAgentInfo.name
-                    }
-                }
-            })
-        }
-        // 执行对话形式获取要求
-        const runRequireChat = ()=>{
-            console.log('step1------------runRequireChat');
-            
-            let files = []
-            state.isWaitingAnswer = true
-            let question = '生成标书要求'
-            files = state.page.fileList.map((item)=>{
-                return {
-                    type: "document",
-                    transfer_method: "local_file",
-                    url: item.preview_url,
-                    upload_file_id: item.id
-                }
-            })
-            state.form.title =  state.page.fileList[0].name;
-            chatMessages({
-                onStart: async (params) => {
-                    console.log('onStart----'); 
-                },
-                onPending: async (data) => {
-                    // console.log('onPending----',data);
-                     state.isWaitingAnswer = false
-                     state.isChatting = true
-                    //  if(data.task_id){
-                    //    state.taskId = data.task_id   //任务 ID
-                    //  }
-                    //  if(data.conversation_id){
-                    //     state.currentChatNo = data.conversation_id   //会话 ID
-                    //  }
-                    //  if(data.message_id){
-                    //     state.messageId = data.message_id  //消息唯一 ID
-                    //  }
-                    //  if(data.workflow_run_id){
-                    //     state.workflowRunId = data.workflow_run_id//工作流 ID
-                    //  }
-                },
-                onEnd: (res) => {
-                    // console.log('onEnd----',res);
-                    state.isChatting = false
-                    state.isAnswerStart = false
-                    if(res.data){
-                        if(res.data.status === 'succeeded') {// 执行状态:running / succeeded / failed / stopped
-                            let outsData = res.data.outputs.answer;
-                            console.log('摘要----',outsData);
-                            // toTransOutlineData(outsData)
-                        }else if(res.data.status === 'failed'){
-                            ElMessage.warning(res.data.error||'大纲生成失败，请稍后重试')
-                        } else if(res.data.status === 'stopped'){
-                            ElMessage.info('工作流已被手动停止')
-                        }else if(res.data.status === 'running'){
-                            ElMessage.warning('工作流仍在运行中，请稍后查看结果')
-                        }else{
-                            ElMessage.warning(`未知状态: ${res.data.status}`)
-                        }
-                    }else{
-                        ElMessage.warning(`未知状态`)
-                    }
-                    //  destroyAllModals()
-                },
-                onError: (error) => {
-                    console.log('000',error);
-                    ElMessage.warning('网络繁忙，请稍后重试')
-                    // destroyAllModals()
-                },
-                onClose: (data) => {
-                    console.log('onClose----');
-                    // destroyAllModals()
-                },
-                config: {
-                    header: DifyKeyApiKey,
-                    url: '/v1/chat-messages',
-                    method: 'post',
-                    body: {
-                        "inputs": {
-                            files,
-                        },
-                        "response_mode": "streaming",
-                        "user": state.requireAgentInfo.name,
-                        "query": question,
-                    }
-                }
-            })
-        }
-        //发送消息
-        const runChatMessage = ()=>{
-            console.log(11111111);
-            
-            let files = []
-            state.isWaitingAnswer = true
-            let question = '生成大纲和要求'
-            files = state.page.fileList.map((item)=>{
-                return {
-                    type: "document",
-                    transfer_method: "local_file",
-                    url: item.preview_url,
-                    upload_file_id: item.id
-                }
-            })
-            state.form.title =  state.page.fileList[0].name;
-            chatMessages({
-                onStart: async (params) => {
-                    console.log('onStart----'); 
-                },
-                onPending: async (data) => {
-                    // console.log('onPending----',data);
-                     state.isWaitingAnswer = false
-                     state.isChatting = true
-                     if(data.task_id){
-                       state.taskId = data.task_id   //任务 ID
-                     }
-                     if(data.conversation_id){
-                        state.currentChatNo = data.conversation_id   //会话 ID
-                     }
-                     if(data.message_id){
-                        state.messageId = data.message_id  //消息唯一 ID
-                     }
-                     if(data.workflow_run_id){
-                        state.workflowRunId = data.workflow_run_id//工作流 ID
-                     }
-                },
-                onEnd: (res) => {
-                    console.log('onEnd----',res);
-                    state.isChatting = false
-                    state.isAnswerStart = false
-                    if(res.data){
-                        if(res.data.status === 'succeeded') {// 执行状态:running / succeeded / failed / stopped
-                            let outsData = res.data.outputs.answer;
-                            toTransOutlineData(outsData)
-                        }else if(res.data.status === 'failed'){
-                            ElMessage.warning(res.data.error||'大纲生成失败，请稍后重试')
-                        } else if(res.data.status === 'stopped'){
-                            ElMessage.info('工作流已被手动停止')
-                        }else if(res.data.status === 'running'){
-                            ElMessage.warning('工作流仍在运行中，请稍后查看结果')
-                        }else{
-                            ElMessage.warning(`未知状态: ${res.data.status}`)
-                        }
-                    }else{
-                        ElMessage.warning(`未知状态`)
-                    }
-                     destroyAllModals()
-                },
-                onError: (error) => {
-                    console.log(error);
-                    ElMessage.warning(error.message || '网络繁忙，请稍后重试')
-                    destroyAllModals()
-                },
-                onClose: (data) => {
-                    console.log('onClose----');
-                     destroyAllModals()
-                },
-                config: {
-                    header: DifyKeyApiKey,
-                    url: '/v1/chat-messages',
-                    method: 'post',
-                    body: {
-                        "inputs": {
-                            files,
-                        },
-                        "response_mode": "streaming",
-                        "user": state.currentModelData.name || userID,
-                         "query": question,
-                    }
-                }
-            })
-        }
-        //发送消息-先获取摘要
-        const getChatMessage = ()=>{
-            console.log(222121);
-
-            state.isWaitingAnswer = true
-            let question = '生成要求'
-            let selectKey = '摘要'
-            // 标书解析应用的文件入参：file_input（Array[File] 文件列表变量，upload_file_id 需为该应用下上传的 id）
-            const successFile = state.page.fileList.find((item) => item.status === 'success') || state.page.fileList[0]
-            const fileInput = [{
-                type: "document",
-                transfer_method: "local_file",
-                upload_file_id: successFile?.id
-            }]
-            state.form.title =  state.page.fileList[0].name;
-            chatMessages({
-                onStart: async (params) => {
-                    // console.log('onStart----'); 
-                },
-                onPending: async (data) => {
-                    // console.log('onPending----',data);
-                     state.isWaitingAnswer = false
-                     state.isChatting = true
-                     if(data.task_id){
-                       state.taskId = data.task_id   //任务 ID
-                     }
-                     if(data.conversation_id){
-                        state.currentChatNo = data.conversation_id   //会话 ID
-                        state.form.conversationId = data.conversation_id
-                     }
-                     if(data.message_id){
-                        state.messageId = data.message_id  //消息唯一 ID
-                        state.form.messageId = data.message_id
-                     }
-                     if(data.workflow_run_id){
-                        state.workflowRunId = data.workflow_run_id//工作流 ID
-                     }
-                },
-                onEnd: (res) => {
-                    console.log('onEnd----', res);
-                    state.isChatting = false
-                    state.isAnswerStart = false
-                    try {
-                        if(res.data){
-                            if(res.data.status === 'succeeded') {// 执行状态:running / succeeded / failed / stopped
-                                console.log('标书解析返回 outputs:', res.data.outputs)
-                                let outsData = res.data.outputs?.text;
-                                // 工作流输出 text 为数组（每个文件一个元素），拼接为字符串
-                                if (Array.isArray(outsData)) {
-                                    outsData = outsData.join('\n\n')
-                                }
-                                if (!outsData || !String(outsData).trim()) {
-                                    // 解析成功但内容为空时按失败处理，避免生成空大纲
-                                    console.warn('标书解析结果为空，outputs:', res.data.outputs)
-                                    ElMessage.warning('未解析到文件内容，请重试')
-                                    state.page.isUploadingFile = true
-                                    return
-                                }
-                                toTransOutlineData(outsData)
-                            }else if(res.data.status === 'failed'){
-                                ElMessage.warning('生成异常，请重新生成')//res.data.error||
-                                state.page.isUploadingFile = true
-                            } else if(res.data.status === 'stopped'){
-                                ElMessage.info('工作流已被手动停止')
-                            }else if(res.data.status === 'running'){
-                                ElMessage.warning('工作流仍在运行中，请稍后查看结果')
-                            }else{
-                                ElMessage.warning(`未知状态: ${res.data.status}`)
-                            }
-                        }else{
-                            ElMessage.warning(`未知状态`)
-                        }
-                    } catch (e) {
-                        // 结果处理异常时也要关闭加载弹窗，避免一直停留在"招标文件解析中"
-                        console.error('标书解析结果处理失败', e)
-                        ElMessage.warning('标书解析结果处理失败，请重试')
-                    } finally {
-                        destroyAllModals()
-                    }
-                },
-                onError: (error) => {
-                    console.log(error);
-                    // ElMessage.warning('网络繁忙，请稍后重试')
-                    destroyAllModals()
-                },
-                onClose: (data) => {
-                    // console.log('onClose----');
-                     destroyAllModals()
-                },
-                config: {
-                    header: DifyBidApiKey,
-                    url: 'v1/workflows/run',
-                    method: 'post',
-                    body: {
-                        "inputs": {
-                            file_input: fileInput,
-                        },
-                        "response_mode": "streaming",
-                        "user": state.currentModelData.name || userID
-                    }
-                }
-                // config: {
-                //     header: DifyBidApiKey,
-                //     url: '/v1/chat-messages',
-                //     method: 'post',
-                //     body: {
-                //         // conversation_id:'',
-                //         // parent_message_id:null,
-                //         "response_mode": "streaming",
-                //         "user": state.currentModelData.name || userID,
-                //         "query": question,
-                //          files:files,
-                //          "inputs": {
-                //             "select": selectKey
-                //         },
-                //     }
-                // }
-            })
-        }
         // 招标文件原文（docx）存入 IndexedDB：供"从原文档抽取"用 docx-preview 渲染带样式 HTML
         //（MinerU/OCR 路径不保留样式）。业务文件服务无简单上传端点（仅分片上传），故不占用后端接口
         const saveTenderFile = (raw: File) => {
@@ -812,6 +502,17 @@ export default defineComponent({
         const parseBidFile = async () => {
             try {
                 const successFile = state.page.fileList.find((item) => item.status === 'success') || state.page.fileList[0]
+                if (!successFile) {
+                    ElMessage.warning('文件异常，请重新上传')
+                    state.page.loading = false
+                    destroyAllModals()
+                    return
+                }
+                // 刷新恢复场景：解析全文仍在且文件一致时直接复用，跳过耗时的重复解析
+                if (state.form.parseText && state.form.tenderFileName === successFile.name) {
+                    toTransOutlineData(state.form.parseText)
+                    return
+                }
                 if (!successFile?.raw) {
                     ElMessage.warning('文件异常，请重新上传')
                     state.page.loading = false
@@ -833,13 +534,19 @@ export default defineComponent({
                 state.form.parseBlocks = parsed.contentList || [] // content_list 结构化块，供"从原文档抽取"按标题层级精确截取
                 state.form.extract = ''
                 // 投标文件模板抽取（独立调用，失败不阻断主流程）：结果存入表单随标书流转，fileId 保存标书时上送
-                extractBidTemplate(successFile.raw).then((res: any) => {
-                    state.form.bidTemplateFile = res?.data || null
-                    console.log('[extractBidTemplate] 投标文件模板----', state.form.bidTemplateFile)
-                }).catch(e => {
+                // 该接口仅支持 Word（需按 docx 样式/章节结构重建模板），PDF 等其他格式跳过调用，
+                // 避免主流程解析成功却弹出“仅支持 .docx、.doc 格式的招标文件”的异常提示
+                if (/\.(docx?|doc)$/i.test(successFile.name)) {
+                    extractBidTemplate(successFile.raw).then((res: any) => {
+                        state.form.bidTemplateFile = res?.data || null
+                        console.log('[extractBidTemplate] 投标文件模板----', state.form.bidTemplateFile)
+                    }).catch(e => {
+                        state.form.bidTemplateFile = null
+                        console.warn('[extractBidTemplate] 投标文件模板抽取失败（不影响主流程）', e)
+                    })
+                } else {
                     state.form.bidTemplateFile = null
-                    console.warn('[extractBidTemplate] 投标文件模板抽取失败（不影响主流程）', e)
-                })
+                }
                 // MinerU 解析结果调试入口：控制台日志 + window 全局引用，供核对解析全文/标题层级
                 console.log('[mineru] 解析全文----', parsed.markdown)
                 console.log('[mineru] 结构化块----', parsed.contentList)
@@ -885,25 +592,6 @@ export default defineComponent({
             setTiper(state.chatData)
             // MinerU 解析招标文件
             parseBidFile()
-            // 发送消息--第四种
-            //  emit('nextStep')
-            // getChatMessage()
-            // 发送消息--第一种
-            // runChatMessage()
-            // 执行工作流--第二种
-            // runWorkflows()
-            // runRequireChat()
-            // 悟道流式接口请求--第三种
-            // streamChat(val, params)
-            // 流式接口请求-提取招标要求 
-            // streamRequireChat('提取船舶招标文件的招标要求',{}) 
-            // outline(state.form).then(res => {
-            //     state.form.outline = res.data.response
-            //     emit('nextStep')
-            // }).finally(() => {
-            //     state.page.loading = false
-            //     destroyAllModals()
-            // })
         }
         const nextStep = () => {
             if(state.page.fileList.length >0){
@@ -925,6 +613,10 @@ export default defineComponent({
             emit('update:isChangeStep', false)
         }
         const updateFormFiles = () => {
+            // 文件指纹：标识"当前这份招标文件"，换文件后不复用编辑器里的旧文档
+            (state.form as any).fileSign = (state.page.fileList || [])
+                .map(item => `${item.name || item.uid || ''}:${item.size || ''}`)
+                .join('|')
             // 文件来源于素材库
             const isAssetsFile = state.page.fileList?.filter(item => item.status === 'success')?.[0]?.fileSource === 'assets'
             // 文件ids
@@ -969,6 +661,17 @@ export default defineComponent({
             //     return
             // }
            
+            // 新增文件时清空旧解析结果，避免恢复的旧全文与新文件混用
+            state.form.parseText = ''
+            state.form.parseBlocks = []
+            // 换文件后，旧文件的关键信息抽取/大纲不再适用，一并清空
+            state.form.extract = ''
+            ;(state.form as any).extractView = undefined
+            state.form.outline = []
+            state.form.summary = ''
+            state.form.tenderFileName = ''
+            // 原始文件存入 IndexedDB，刷新后可恢复并再次解析
+            saveDraftBlob(String(file?.uid ?? file?.name ?? ''), file?.raw)
             state.page.fileList.push(file)
 
             // 只限定1个
@@ -1122,6 +825,7 @@ export default defineComponent({
         onMounted(() => {
             init()
             initData()
+            restoreDraft()
         })
         return {
             ...toRefs(state),
@@ -1144,10 +848,6 @@ export default defineComponent({
             processRequireData,
             closeRequireCb,
             openRequireCb,
-            runWorkflows,
-            runChatMessage,
-            runRequireChat,
-            getChatMessage,
             toUplaodFile,
             DifyBidApiKey
         }
@@ -1313,6 +1013,26 @@ export default defineComponent({
         align-items: stretch;
         justify-content: stretch;
         cursor: pointer;
+    }
+    // drag 模式下 el-upload 会多包一层拖拽区，清掉默认内边距/边框/背景/居中对齐，保持原有页面设计
+    :deep(.el-upload-dragger) {
+        width: 100%;
+        height: 100%;
+        padding: 0;
+        border: none;
+        border-radius: 0;
+        background: transparent;
+        text-align: left;
+        &:hover,
+        &.is-dragover {
+            border: none;
+            background: transparent;
+        }
+    }
+    // 拖入文件时给出主题色描边反馈
+    :deep(.el-upload-dragger.is-dragover .hero-shell) {
+        box-shadow: inset 0 0 0 2px rgba(0, 169, 127, .5);
+        border-radius: 18px;
     }
 }
 .hero-shell-wrap {

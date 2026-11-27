@@ -27,7 +27,7 @@
                     </div>
                     <div class="upload-area" :class="card.key">
                         <g-btn-upload class="upload-btn" :showFileList="false" :auto-upload="false" :multiple="true"
-                            :sizeLimitMB="150" acceptType=".doc, .docx, .pdf, .txt"
+                            :sizeLimitMB="100" acceptType=".pdf, .doc, .docx, .ppt, .pptx, .xls, .xlsx, .png, .jpg, .jpeg, .bmp, .webp, .gif, .txt, .md"
                             @fileChange="(file) => fileChange(card.key, file)">
                             <template #main>
                                 <div class="upload-main">
@@ -48,8 +48,8 @@
                     </div>
                     <div class="card-desc">
                         <div>将{{ card.label }}拖拽到此处或点击上传</div>
-                        <div>支持Word、Pdf、txt格式，单个文件</div>
-                        <div>不能超过150MB，支持上传多个文件</div>
+                        <div>支持PDF、Word、Excel、PPT、图片、txt格式</div>
+                        <div>单个文件不能超过100MB，支持上传多个文件</div>
                     </div>
                     <div class="card-art" v-if="!page[card.listKey].length">
                         <img src="@/assets/img/brand/bid-upload-art.svg" alt="" />

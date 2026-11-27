@@ -51,6 +51,12 @@ export default [
         component: _import("system/modelManage/index"),
       },
       {
+        title: "模型配置",
+        path: "/system/llmModelConfig",
+        name: "llmModelConfig",
+        component: _import("system/llmModelConfig/index"),
+      },
+      {
         title: "提问记录",
         path: "/system/feedback",
         name: "feedback",

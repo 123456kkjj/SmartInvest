@@ -29,18 +29,19 @@ import {
   onBeforeUnmount,
   watch,
 } from "vue";
-import { chatMessages } from '../../outline/components/service/messages'
+import { chatMessages } from '@/agent/messages'
 import modal, { destroyAllModals } from '@/utils/modal'
 import { ElMessageBox, ElMessage } from 'element-plus'
-import { DifyWriteApiKey, userID } from '@/utils/header'
+import { DifyWriteApiKey } from '@/agent/apiKeys'
+import { userID } from '@/utils/header'
 import { treeDataToOne,processHtmlData }from '../service/editor'
 import { copyHandler, simulateProgress } from '@/utils'
 import { debounce, deepCopy } from '@/utils/index'
 import { createSmartScroll } from '@/utils/smartScroll'
 import useScrollToBottom from '@/utils/useScrollToBottom'
 import moment from 'moment'
-import { toStop } from '../../outline/components/service/api'
-import { getHistoryList,getVariables,getHistoryMes } from '../../outline/components/service/api'
+import { toStop } from '@/agent/api'
+import { getHistoryList,getVariables,getHistoryMes } from '@/agent/api'
 import { useRoute, useRouter } from 'vue-router'
 let smartScroll
 export default defineComponent({

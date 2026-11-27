@@ -28,6 +28,9 @@ public class AgentProperties {
     /** 全局 LLM 配置 */
     private Llm llm = new Llm();
 
+    /** 数据库模型通道管理配置 */
+    private ModelAdmin modelAdmin = new ModelAdmin();
+
     /** 流式任务执行线程池 */
     private Executor executor = new Executor();
 
@@ -55,6 +58,19 @@ public class AgentProperties {
         private int connectTimeoutMs = 10000;
         /** 读超时(毫秒), 流式生成较慢需放宽 */
         private int readTimeoutMs = 600000;
+    }
+
+    /**
+     * 数据库模型通道管理配置
+     */
+    @Data
+    public static class ModelAdmin {
+        /** API Key 的 AES 密钥，必须为16位；生产环境通过环境变量注入 */
+        private String apiKeySecret;
+        /** 启用配置缓存时间(毫秒)，写操作会立即失效缓存 */
+        private long enabledCacheTtlMs = 5000;
+        /** 测试连接超时时间(毫秒) */
+        private int testConnectTimeoutMs = 15000;
     }
 
     @Data
@@ -102,7 +118,7 @@ public class AgentProperties {
         private String name;
         /** 前端携带的 Bearer Key(沿用原 Dify App Key, 保证前端零改动) */
         private String apiKey;
-        /** prompt 模板文件名(相对 classpath:prompts/ 或外部 prompts-dir) */
+        /** prompt 模板文件名(相对 classpath:agent/prompts/ 或外部 prompts-dir) */
         private String prompt;
         /** 输出字段名(workflow_finished.outputs 中的 key), 默认 text */
         private String outputKey = "text";

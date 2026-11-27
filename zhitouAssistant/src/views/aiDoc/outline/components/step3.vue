@@ -28,7 +28,7 @@ import { computed, defineComponent, onMounted, reactive, ref, toRefs, watch } fr
 import { useRouter } from 'vue-router'
 import store from '@/store'
 import pageData from './service/step3PageService'
-import { outline } from './service/api'
+import { outline } from '@/agent/api'
 import getThemeConfig from '@/theme/index'
 import modal, { destroyAllModals } from '@/utils/modal'
 import { toTreeData } from '../../docEditor/service/editor'

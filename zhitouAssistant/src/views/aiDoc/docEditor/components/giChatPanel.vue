@@ -63,8 +63,9 @@ import { defineComponent, reactive, toRefs, ref, watch, nextTick, onMounted, onB
 import { ElMessage } from 'element-plus'
 import { Close, Refresh } from '@element-plus/icons-vue'
 import MarkdownIt from 'markdown-it'
-import { chatMessages } from '@/views/aiDoc/outline/components/service/messages'
-import { DifyAnswerApiKey, userID } from '@/utils/header'
+import { chatMessages } from '@/agent/messages'
+import { DifyAnswerApiKey } from '@/agent/apiKeys'
+import { userID } from '@/utils/header'
 
 // 智能体回答按 markdown 渲染
 const mdRender = new MarkdownIt()

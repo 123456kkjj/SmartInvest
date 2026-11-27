@@ -25,7 +25,7 @@ import java.util.regex.Pattern;
 /**
  * Prompt 模板仓库
  * <p>
- * 加载优先级: 外部目录(agent.prompts-dir, 支持热更) &gt; classpath:prompts/*.txt
+ * 加载优先级: 外部目录(agent.prompts-dir, 支持热更) &gt; classpath:agent/prompts/*.txt
  * <br>模板格式: 以 "### role: system/user/assistant" 分段, 未分段时整体作为 user 消息;
  * 变量占位 {{var}} 渲染时替换, 未提供的变量替换为空串。
  * </p>
@@ -119,7 +119,7 @@ public class PromptStore {
 
     private void loadFromClasspath() throws IOException {
         Resource[] resources = new PathMatchingResourcePatternResolver()
-                .getResources("classpath:prompts/*.txt");
+                .getResources("classpath:agent/prompts/*.txt");
         for (Resource resource : resources) {
             String filename = resource.getFilename();
             if (filename == null) {

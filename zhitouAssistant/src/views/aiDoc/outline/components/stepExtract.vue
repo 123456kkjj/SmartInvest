@@ -151,9 +151,10 @@ import axios from 'axios'
 import { renderAsync } from 'docx-preview'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { debounce } from '@/utils'
-import { chatMessages } from './service/messages'
-import { keyAgentInfo } from './service/api'
-import { DifyKeyApiKey, userID } from '@/utils/header'
+import { chatMessages } from '@/agent/messages'
+import { keyAgentInfo } from '@/agent/api'
+import { DifyKeyApiKey } from '@/agent/apiKeys'
+import { userID } from '@/utils/header'
 import { openDownloadDialog } from '@/utils/download'
 import { exportHTMLTextToWord } from '../../docEditor/components/service/utils'
 import { parseExtractToTabs } from './service/extractParse'
@@ -551,7 +552,8 @@ export default defineComponent({
         const exportKeyInfo = () => {
             const cell = 'style="border:1px solid #86909C;padding:6px 12px;"'
             const cellLabel = 'style="border:1px solid #86909C;padding:6px 12px;background:#F0F5FF;width:30%;"'
-            let html = `<h1 style="text-align:center;">招标关键信息</h1>`
+            // 标题同时写内联样式、align 属性和样式表：Word 对 h1 的内联 text-align 支持不稳定，三者叠加确保居中
+            let html = `<h1 class="key-info-title" align="center" style="text-align:center;">招标关键信息</h1>`
             let has = false
             state.page.tabs.forEach((tab) => {
                 const sections = state.page.tabSections[tab.value] || []
@@ -573,7 +575,10 @@ export default defineComponent({
             }
             openDownloadDialog({
                 fileName: '招标关键信息.docx',
-                download: (fileName) => exportHTMLTextToWord(html, { title: fileName.replace(/\.docx$/i, '') }),
+                download: (fileName) => exportHTMLTextToWord(html, {
+                    title: fileName.replace(/\.docx$/i, ''),
+                    css: '.key-info-title{text-align:center;}',
+                }),
             })
         }
         // 空值占位横杆
@@ -1404,16 +1409,23 @@ export default defineComponent({
 .info-title {
     font-size: 17px;
     color: #0B2A24;
+    align-items: center;
     .export-btn {
+        // span 默认是 inline，height/padding 不生效会让文字贴在上沿，改为 inline-flex 垂直居中
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
         height: 30px;
+        line-height: 1;
         padding: 0 15px;
-        border: 1px solid #C9A227;
+        border: 1px solid var(--el-color-primary);
         border-radius: 9px;
-        color: #9A761C;
-        background: #FFF9E9;
+        color: #fff;
+        background: var(--el-color-primary);
         font-size: 13px;
         &:hover {
-            background: #FFF3D1;
+            border-color: var(--el-color-primary-dark-2);
+            background: var(--el-color-primary-dark-2);
         }
     }
 }

@@ -102,7 +102,7 @@ export default {
             router.push('/system')
         }
         const logOut = () => {
-            removeLoginInfo()
+            removeLoginInfo(true)
             router.push('/login')
             store.state.user.rightHeaderNav=[] 
         }

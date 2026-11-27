@@ -16,7 +16,7 @@ spring:
     # 数据源
     url: ${MYSQL_URL:jdbc:mysql://127.0.0.1:3306/aimodel_doc?useUnicode=true&characterEncoding=UTF-8&useJDBCCompliantTimezoneShift=true&useLegacyDatetimeCode=false&serverTimezone=GMT%2b8&useSSL=false&allowPublicKeyRetrieval=true} # 容器化部署专用
     username: ${MYSQL_USERNAME:root}
-    password: ${MYSQL_PASSWORD:123456}
+    password: ${MYSQL_PASSWORD:970326Zyj}
     driver-class-name: com.mysql.cj.jdbc.Driver
     type: com.alibaba.druid.pool.DruidDataSource
     druid:
@@ -197,6 +197,21 @@ gotenberg:
   # 请求超时时间（毫秒）
   timeout: ${GOTENBERG_TIMEOUT:120000}
 
+# ==================== MinerU 官方云文档解析 ====================
+mineru:
+  api-url: ${MINERU_API_URL:https://mineru.net}
+  # 必填：通过环境变量 MINERU_TOKEN 注入，不要提交真实值
+  token: ${MINERU_TOKEN:}
+  # pipeline(默认) / vlm / MinerU-HTML
+  model-version: ${MINERU_MODEL_VERSION:pipeline}
+  # 单次请求超时（毫秒）
+  timeout: ${MINERU_TIMEOUT:600000}
+
+# ==================== 应用部署形态 ====================
+app:
+  # enterprise: 企业版(全功能) | personal: 个人版(仅业务功能、密码修改与模型配置)
+  mode: ${APP_MODE:enterprise}
+
 # ==================== 智能体框架(自研 Agent 网关, 替代 Dify) ====================
 agent:
   # LLM 全局配置(OpenAI 兼容协议; 应用级 apps.<name>.model 可覆盖)
@@ -209,6 +224,11 @@ agent:
     model: ${AGENT_LLM_MODEL:deepseek-chat}
     connect-timeout-ms: ${AGENT_LLM_CONNECT_TIMEOUT_MS:10000}
     read-timeout-ms: ${AGENT_LLM_READ_TIMEOUT_MS:600000}
+  # 数据库模型通道管理(生产环境必须通过环境变量设置独立的16位AES密钥)
+  model-admin:
+    api-key-secret: ${AGENT_MODEL_CONFIG_AES_KEY:1234567890123456}
+    enabled-cache-ttl-ms: ${AGENT_MODEL_CONFIG_CACHE_TTL_MS:5000}
+    test-connect-timeout-ms: ${AGENT_MODEL_CONFIG_TEST_TIMEOUT_MS:15000}
   # 流式任务执行线程池
   executor:
     core-size: ${AGENT_EXECUTOR_CORE_SIZE:4}
@@ -226,25 +246,25 @@ agent:
     key-extract:
       name: 关键信息提取
       api-key: ${AGENT_APP_KEY_EXTRACT:app-kkZnzqUqNYRMK3EhL25cyuZq}
-      prompt: prompts/key-extract.txt
+      prompt: agent/prompts/key-extract.txt
       model:
         temperature: 0.1
     polish:
       name: AI润色
       api-key: ${AGENT_APP_KEY_POLISH:app-LyuNfMqiY98pxs1KyTRRdoJw}
-      prompt: prompts/polish.txt
+      prompt: agent/prompts/polish.txt
       model:
         temperature: 0.5
     outline:
       name: 大纲生成
       api-key: ${AGENT_APP_KEY_OUTLINE:app-29TCGhf0sQe7ohSxnjrUq1Ty}
-      prompt: prompts/outline.txt
+      prompt: agent/prompts/outline.txt
       model:
         temperature: 0.3
     template-fill:
       name: 模板填充
       api-key: ${AGENT_APP_KEY_TEMPLATE_FILL:app-D7aX28z42hcOOxLV67dPLgEG}
-      prompt: prompts/template-fill.txt
+      prompt: agent/prompts/template-fill.txt
       model:
         temperature: 0.2
         # 思考型模型参数透传(参数名因端点而异, 按所用 API 文档调整)
@@ -254,16 +274,29 @@ agent:
     write:
       name: 标书智写
       api-key: ${AGENT_APP_KEY_WRITE:app-nGz9tTd4Fi2FCmnQiqgZsiS0}
-      prompt: prompts/write.txt
+      prompt: agent/prompts/write.txt
       # 前端按 outputs.answer 取正文(兼容 workflows/run 与 chat-messages 两条链路)
       output-key: answer
       model:
         temperature: 0.4
         max-tokens: 8192
+    check:
+      name: AI校对
+      api-key: ${AGENT_APP_KEY_CHECK:app-E6js9KmnMA4YYfk1j4tt4WG1}
+      prompt: agent/prompts/check.txt
+      model:
+        temperature: 0.1
+    review:
+      name: 标书审查
+      api-key: ${AGENT_APP_KEY_REVIEW:app-nbxfexKWHYuOxTGaV5brreMv}
+      prompt: agent/prompts/review.txt
+      model:
+        temperature: 0.2
+        max-tokens: 8192
     chat:
       name: 智投聊天助手
       api-key: ${AGENT_APP_KEY_CHAT:app-J0lewLGUebckkQUTIEgOtk4W}
-      prompt: prompts/chat.txt
+      prompt: agent/prompts/chat.txt
       model:
         temperature: 0.7
   # 多轮对话记忆(仅 chat 应用使用; 会话边界 = 用户 + 标书文档)

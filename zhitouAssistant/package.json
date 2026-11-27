@@ -12,6 +12,7 @@
     "serve:noBrand": "VUE_APP_MODE=noBrand vue-cli-service serve",
     "serve:noBrand:windows": "set VUE_APP_MODE=noBrand& vue-cli-service serve",
     "serve:grcbank": "VUE_APP_MODE=grcbank vue-cli-service serve",
+    "serve:personal": "VUE_APP_MODE=personal vue-cli-service serve",
     "build": "vue-cli-service build",
     "build:law": "VUE_APP_MODE=law vue-cli-service build",
     "build:oa": "VUE_APP_MODE=oa vue-cli-service build",
@@ -20,6 +21,8 @@
     "build:noBrand": "VUE_APP_MODE=noBrand vue-cli-service build",
     "build:noBrand:windows": "set VUE_APP_MODE=noBrand& vue-cli-service build",
     "build:grcbank": "VUE_APP_MODE=grcbank vue-cli-service build",
+    "build:personal": "VUE_APP_MODE=personal vue-cli-service build",
+    "build:personal:windows": "set VUE_APP_MODE=personal& vue-cli-service build",
     "lint": "vue-cli-service lint",
     "analyzer": "use_analyzer=true npm run build"
   },

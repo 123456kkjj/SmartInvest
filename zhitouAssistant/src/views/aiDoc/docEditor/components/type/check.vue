@@ -86,17 +86,19 @@
         </div>
         <div class="submit">
             <el-divider class="g-m-b-16" />
-            <el-button color="#624AFF" :loading="loading" @click="onSubmit">{{ checkButton }}</el-button>
+            <el-button :color="getThemeConfig.primaryColor" :loading="loading" @click="onSubmit">{{ checkButton }}</el-button>
         </div>
     </div>
 </template>
 <script lang="ts" setup>
 import { ref, reactive, watch, unref, defineProps, defineEmits } from 'vue'
 import { page } from "@/views/system/aiDocManage/checkType/service/api"
-import { chatMessages } from '../../../outline/components/service/messages'
-import { DifyCheckApiKey, userID } from '@/utils/header'
+import { chatMessages } from '@/agent/messages'
+import { DifyCheckApiKey } from '@/agent/apiKeys'
+import { userID } from '@/utils/header'
 import { ElMessage, ElMessageBox } from "element-plus";
 import EventBus from '@/utils/eventBus';
+import getThemeConfig from '@/theme/index';
 import tinymce from 'tinymce'
 
 const props = defineProps({
@@ -168,9 +170,23 @@ function switchType(index: number) {
 
 const emits = defineEmits(['replaceText'])
 
+// 采纳后立即把修正写回编辑器正文：
+// 原实现只改校对预览层，必须再点"校对完成"才会整体回写，用户采纳后看似没生效；
+// 这里直接替换当前编辑器内容，预览层仍由 editor/preview/* 事件同步高亮。
+function applyToEditor(origin: string, update: string) {
+    const editor = (tinymce as any)?.get?.('tinyEditor') || (tinymce as any)?.activeEditor
+    if (!editor || !origin || !update) return
+    const html = editor.getContent()
+    if (!html.includes(origin)) return
+    editor.setContent(html.replace(origin, update))
+}
+
 function onAccept(item, index) {
     item.checked = !item.checked
-    if (item.checked) recordRevision(item)
+    if (item.checked) {
+        recordRevision(item)
+        applyToEditor(item.origin_text, item.update_text)
+    }
     EventBus.emit('editor/preview/accept', item)
     onIgnore(item, index)
 }
@@ -182,7 +198,10 @@ function onAcceptAll() {
         })
     })
     const allList = result.typeList[0]?.list || []
-    allList.forEach(item => recordRevision(item))
+    allList.forEach(item => {
+        recordRevision(item)
+        applyToEditor(item.origin_text, item.update_text)
+    })
     EventBus.emit('editor/preview/acceptAll', allList)
     onIgnoreAll()
 }
@@ -379,7 +398,6 @@ function buildCheckContent(list: any[]) {
 
         .el-button {
             height: 32px;
-            background: linear-gradient(213deg, #2A92F4 1%, #2A5BF4 100%);
             border-radius: 4px 4px 4px 4px;
         }
     }

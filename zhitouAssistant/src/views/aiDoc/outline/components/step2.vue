@@ -30,7 +30,7 @@ import { computed, defineComponent, nextTick, onBeforeMount, onMounted, reactive
 import { useRouter } from 'vue-router'
 import store from '@/store'
 import pageData from './service/step2PageService'
-import { summary } from './service/api'
+import { summary } from '@/agent/api'
 import modal, { destroyAllModals } from '@/utils/modal'
 
 export default defineComponent({

@@ -18,13 +18,11 @@
         :on-progress="handleProgress"
         >
         <!-- v-model:file-list="fileList"  -->
-        <template v-if="!drag">
-            <template v-if="hasSlot('main')">
-                <slot name="main"></slot>
-            </template>
-            <el-button type="primary" v-else>{{btnName}}</el-button>
-
+        <!-- 有自定义内容时优先渲染；drag 模式下也保留自定义内容，由 el-upload-dragger 接管拖拽 -->
+        <template v-if="hasSlot('main')">
+            <slot name="main"></slot>
         </template>
+        <el-button type="primary" v-else-if="!drag">{{btnName}}</el-button>
 
         <div class="drag-box" v-else v-loading="submitLoading">
             <el-icon size="50"><UploadFilled /></el-icon>

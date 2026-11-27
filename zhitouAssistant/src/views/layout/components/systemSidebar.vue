@@ -38,6 +38,7 @@ export default defineComponent({
             '/system/chat': 'ChatDotRound',
             '/system/aiAssistantManage/index': 'Grid',
             '/system/modelManage': 'Cpu',
+            '/system/llmModelConfig': 'Connection',
             '/system/user': 'User',
             '/system/role': 'UserFilled',
             '/system/log': 'Tickets',

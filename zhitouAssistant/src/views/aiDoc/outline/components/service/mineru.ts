@@ -1,31 +1,30 @@
-import axios from 'axios'
+import request from '@/utils/request'
 import { convertFileToPdf } from './pdfConvert'
 
-// MinerU 解析服务地址（走代理前缀，开发环境见 vue.config.js，生产环境见 nginx.conf）
-const MINERU_BASE = '/mineru'
+// MinerU 官方云解析（经后端代理，Token 只存后端环境变量 MINERU_TOKEN）
+const MINERU_BASE = '/manage/sys/mineru'
 // 轮询间隔与总超时（大文件解析耗时较长）
 const POLL_INTERVAL = 2000
-const POLL_TIMEOUT = 10 * 60 * 1000
+const POLL_TIMEOUT = 20 * 60 * 1000
+// 纯文本直接读取，无需走 MinerU
+const TEXT_EXT = /\.(txt|md)$/i
+// 云 API 的 pipeline/vlm 不支持 HTML，HTML 先经 Gotenberg 转 PDF
+const HTML_EXT = /\.(html|htm)$/i
 
 // 提交异步解析任务，返回 task_id
 export function submitMineruTask(files: File[]): Promise<string> {
+  const file = files && files[0]
+  if (!file) {
+    return Promise.reject(new Error('未选择解析文件'))
+  }
   const formData = new FormData()
-  files.forEach((file) => formData.append('files', file, file.name))
-  formData.append('lang_list', 'ch')
-  formData.append('parse_method', 'ocr')
-  formData.append('backend', 'pipeline')
-  formData.append('return_md', 'true')
-  formData.append('return_content_list', 'true') // 结构化块（标题层级/表格HTML/页码），供按章节精确抽取
-  formData.append('return_middle_json', 'false')
-  formData.append('return_model_output', 'false')
-  formData.append('response_format_zip', 'false')
-  formData.append('return_original_file', 'false')
-  return axios({
+  formData.append('file', file, file.name)
+  return request({
     url: `${MINERU_BASE}/tasks`,
     method: 'post',
     data: formData,
-  }).then((res) => {
-    const taskId = res.data?.task_id
+  }).then((res: any) => {
+    const taskId = res?.task_id
     if (!taskId) {
       throw new Error('解析任务提交失败，未返回 task_id')
     }
@@ -35,18 +34,18 @@ export function submitMineruTask(files: File[]): Promise<string> {
 
 // 查询任务状态
 export function getMineruTaskStatus(taskId: string): Promise<any> {
-  return axios({
+  return request({
     url: `${MINERU_BASE}/tasks/${encodeURIComponent(taskId)}`,
     method: 'get',
-  }).then((res) => res.data)
+  })
 }
 
 // 获取任务结果
 export function getMineruTaskResult(taskId: string): Promise<any> {
-  return axios({
+  return request({
     url: `${MINERU_BASE}/tasks/${encodeURIComponent(taskId)}/result`,
     method: 'get',
-  }).then((res) => res.data)
+  })
 }
 
 // 递归收集结果 JSON 中的 markdown 文本字段，兼容包装层不同的返回结构
@@ -126,11 +125,22 @@ async function waitMineruTask(taskId: string): Promise<void> {
 }
 
 // 解析单个文件，返回 markdown 文本 + content_list 结构化块
-// 非 PDF 文件先调用 /api/manage/sys/pdf/convert 转换为 PDF，再提交 MinerU 解析
+// 支持 PDF / Word / PPT / Excel / 图片；纯文本本地读取；HTML 先转 PDF 再解析
 export async function parseFileWithMineruFull(file: File): Promise<{ markdown: string, contentList: any[] }> {
   console.log('[mineru] 开始解析:', file.name)
-  const pdfFile = await convertFileToPdf(file)
-  const taskId = await submitMineruTask([pdfFile])
+  if (TEXT_EXT.test(file.name)) {
+    const markdown = await file.text()
+    if (!markdown || !markdown.trim()) {
+      throw new Error('未解析到文件内容，请重试')
+    }
+    console.log('[mineru] 纯文本本地读取完成:', file.name, '全文长度:', markdown.length)
+    return { markdown, contentList: [] }
+  }
+  let uploadFile = file
+  if (HTML_EXT.test(file.name)) {
+    uploadFile = await convertFileToPdf(file)
+  }
+  const taskId = await submitMineruTask([uploadFile])
   console.log('[mineru] 解析任务已提交:', taskId)
   await waitMineruTask(taskId)
   const result = await getMineruTaskResult(taskId)

@@ -7,7 +7,7 @@
                 <path v-if="page.line.d2" class="link-path" :class="[page.line.moving && 'no-anim']" :d="page.line.d2" :style="{ d: `path('${page.line.d2}')` }" />
             </svg>
             <!-- 左侧：招标文件 / 关键信息抽取 -->
-            <div class="panel left-panel">
+            <div class="panel left-panel" :style="leftPanelStyle">
                 <div class="left-tabs">
                     <div class="left-tab" v-for="tab in page.leftTabs" :key="tab.value"
                         :class="[page.leftTab === tab.value && 'active']"
@@ -59,8 +59,11 @@
                     </template>
                 </div>
             </div>
+            <!-- 分栏拖拽：拖动调整左栏宽度，双击复位 -->
+            <div class="col-resizer" :class="[{ disabled: !cols.canResize, dragging: cols.dragging === 'left' }]" title="拖动调整栏宽，双击复位"
+                @mousedown="startResize('left', $event)" @dblclick="resetResize"></div>
             <!-- 中间：响应依据 -->
-            <div class="panel mid-panel">
+            <div class="panel mid-panel" :style="midPanelStyle">
                 <div class="panel-title">
                     <svg class="title-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M20.24 12.24a6 6 0 0 0-8.49-8.49L5 10.5V19h8.5z"/><path d="M16 8 2 22"/><path d="M17.5 15H9"/></svg>
                     <span>响应依据</span>
@@ -79,6 +82,9 @@
                     </div>
                 </div>
             </div>
+            <!-- 分栏拖拽：拖动调整中栏宽度，双击复位 -->
+            <div class="col-resizer" :class="[{ disabled: !cols.canResize, dragging: cols.dragging === 'mid' }]" title="拖动调整栏宽，双击复位"
+                @mousedown="startResize('mid', $event)" @dblclick="resetResize"></div>
             <!-- 右侧：技术/服务方案大纲编辑 -->
             <div class="panel right-panel">
                 <div class="panel-title">
@@ -173,9 +179,10 @@
 <script lang="ts">
 import { computed, defineComponent, nextTick, onBeforeUnmount, onMounted, reactive, ref, toRefs, watch } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { chatMessages } from './service/messages'
-import { outlineAgentInfo } from './service/api'
-import { DifyOutlineApiKey, userID } from '@/utils/header'
+import { chatMessages } from '@/agent/messages'
+import { outlineAgentInfo } from '@/agent/api'
+import { DifyOutlineApiKey } from '@/agent/apiKeys'
+import { userID } from '@/utils/header'
 import { toTreeData3 } from '../../docEditor/service/editor'
 import { parseExtractToTabs } from './service/extractParse'
 import { normalizeStr, findMatch, fuzzyMatch, pickBestMatch, normChar } from './service/textMatch'
@@ -1065,13 +1072,109 @@ export default defineComponent({
             }
             emit('nextStep')
         }
+        // ===== 三栏宽度拖拽（只影响本页布局，不改数据与联动逻辑）=====
+        const RESIZE_KEY = 'aiDocOutlineCols'
+        const LEFT_MIN = 22, LEFT_MAX = 50, MID_MIN = 220, MID_MAX = 420, RIGHT_MIN = 320
+        const DEFAULT_LEFT = 34, DEFAULT_MID = 260
+        const clampNum = (v: number, min: number, max: number) => Math.min(Math.max(v, min), max)
+        // 宽度存“百分比 + 像素”，换分辨率后按当前宽度重新夹取
+        const cols = reactive({
+            leftPct: DEFAULT_LEFT,
+            midW: DEFAULT_MID,
+            dragging: '' as '' | 'left' | 'mid',
+            canResize: true, // 小屏禁用拖拽，退回固定比例
+        })
+        const leftPanelStyle = computed(() => (cols.canResize ? { flex: `0 0 ${cols.leftPct}%` } : {}))
+        const midPanelStyle = computed(() => (cols.canResize ? { flex: `0 0 ${cols.midW}px` } : {}))
+
+        let dragStartX = 0
+        let dragStartLeft = 0
+        let dragStartMid = 0
+        let lineRaf = 0
+        // 拖拽过程中栏宽变化：用 rAF 节流重算虚线/锚点坐标，避免联动错位
+        const scheduleUpdateLines = () => {
+            if (lineRaf) return
+            lineRaf = requestAnimationFrame(() => {
+                lineRaf = 0
+                if (state.page.line.show) updateLines()
+            })
+        }
+        const onResizeMove = (e: MouseEvent) => {
+            const boxW = boxRef.value?.clientWidth || 0
+            if (!boxW) return
+            const delta = e.clientX - dragStartX
+            if (cols.dragging === 'left') {
+                // 左栏上限同时受“右栏最小宽度”约束
+                const maxByPanel = ((boxW - cols.midW - RIGHT_MIN) / boxW) * 100
+                cols.leftPct = clampNum(dragStartLeft + (delta / boxW) * 100, LEFT_MIN, Math.max(LEFT_MIN, Math.min(LEFT_MAX, maxByPanel)))
+            } else if (cols.dragging === 'mid') {
+                const leftPx = (cols.leftPct / 100) * boxW
+                const maxByPanel = boxW - leftPx - RIGHT_MIN
+                cols.midW = Math.round(clampNum(dragStartMid + delta, MID_MIN, Math.max(MID_MIN, Math.min(MID_MAX, maxByPanel))))
+            }
+            scheduleUpdateLines()
+        }
+        const persistCols = () => {
+            try {
+                localStorage.setItem(RESIZE_KEY, JSON.stringify({ leftPct: cols.leftPct, midW: cols.midW }))
+            } catch (e) {
+                // 忽略本地存储不可用
+            }
+        }
+        const endResize = () => {
+            if (!cols.dragging) return
+            cols.dragging = ''
+            document.body.style.cursor = ''
+            document.body.style.userSelect = ''
+            window.removeEventListener('mousemove', onResizeMove)
+            window.removeEventListener('mouseup', endResize)
+            persistCols()
+            scheduleUpdateLines()
+        }
+        const startResize = (which: 'left' | 'mid', e: MouseEvent) => {
+            if (!cols.canResize) return
+            e.preventDefault()
+            cols.dragging = which
+            dragStartX = e.clientX
+            dragStartLeft = cols.leftPct
+            dragStartMid = cols.midW
+            document.body.style.cursor = 'col-resize'
+            document.body.style.userSelect = 'none'
+            window.addEventListener('mousemove', onResizeMove)
+            window.addEventListener('mouseup', endResize)
+        }
+        const resetResize = () => {
+            cols.leftPct = DEFAULT_LEFT
+            cols.midW = DEFAULT_MID
+            try {
+                localStorage.removeItem(RESIZE_KEY)
+            } catch (e) {
+                // 忽略
+            }
+            scheduleUpdateLines()
+        }
+        const restoreCols = () => {
+            try {
+                const saved = JSON.parse(localStorage.getItem(RESIZE_KEY) || 'null')
+                if (saved && Number.isFinite(Number(saved.leftPct))) cols.leftPct = clampNum(Number(saved.leftPct), LEFT_MIN, LEFT_MAX)
+                if (saved && Number.isFinite(Number(saved.midW))) cols.midW = clampNum(Number(saved.midW), MID_MIN, MID_MAX)
+            } catch (e) {
+                // 忽略
+            }
+        }
+        const syncCanResize = () => {
+            cols.canResize = window.innerWidth >= 1280
+        }
         const onResize = () => {
+            syncCanResize()
             if (state.page.line.show) updateLines()
         }
         onMounted(() => {
             initChapters()
             initPreview()
             runOutline()
+            restoreCols()
+            syncCanResize()
             window.addEventListener('resize', onResize)
             emit('update:isChangeStep', false)
             // 默认选中响应依据的第一个节点
@@ -1090,10 +1193,17 @@ export default defineComponent({
         }, { deep: true })
         onBeforeUnmount(() => {
             window.removeEventListener('resize', onResize)
+            endResize()
+            if (lineRaf) cancelAnimationFrame(lineRaf)
             clearTimeout(scrollEndTimer)
         })
         return {
             ...toRefs(state),
+            cols,
+            leftPanelStyle,
+            midPanelStyle,
+            startResize,
+            resetResize,
             boxRef,
             leftBodyRef,
             rightBodyRef,
@@ -1147,6 +1257,40 @@ export default defineComponent({
     margin: 0 auto;
     flex: 1;
     min-height: 0;
+}
+// 分栏拖拽手柄：10px 热区，用负边距吃掉 gap，保证栏间距与原来一致(16px)
+.col-resizer {
+    position: relative;
+    flex: 0 0 10px;
+    margin: 0 -13px;
+    align-self: stretch;
+    cursor: col-resize;
+    z-index: 5;
+    border-radius: 6px;
+    transition: background-color 0.15s ease;
+    &::after {
+        content: '';
+        position: absolute;
+        top: 8px;
+        bottom: 8px;
+        left: 50%;
+        width: 2px;
+        margin-left: -1px;
+        border-radius: 1px;
+        background: transparent;
+        transition: background-color 0.15s ease;
+    }
+    &:hover {
+        background: rgba(0, 169, 127, 0.06);
+    }
+    &:hover::after,
+    &.dragging::after {
+        background: rgba(0, 169, 127, 0.45);
+    }
+    &.disabled {
+        pointer-events: none;
+        cursor: default;
+    }
 }
 // 联动虚线
 .link-svg {

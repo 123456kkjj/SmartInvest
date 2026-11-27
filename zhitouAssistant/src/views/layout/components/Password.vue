@@ -2,7 +2,7 @@
     <el-dialog title="密码修改" :model-value="visible"  width="500px">
         <el-form ref="formRef" :rules="rules" :model="form" label-width="100px">
             <el-form-item label="旧密码" prop="oldPassword" style="width: 90%">
-                <el-input type="text"  v-model="form.oldPassword" clearable></el-input>
+                <el-input type="password"  v-model="form.oldPassword" clearable show-password></el-input>
             </el-form-item>
             <el-form-item label="新密码" prop="newPassword" style="width: 90%">
                 <el-input type="password" v-model="form.newPassword" clearable show-password></el-input>
@@ -25,6 +25,8 @@ import { ElMessage,ElForm} from 'element-plus';
 import { defineComponent, computed,reactive,ref, toRefs} from "vue";
 import type {FormRules} from 'element-plus'
 import store from '@/store'
+import router from '@/router/index'
+import { removeLoginInfo } from '@/utils/auth'
 export default defineComponent({
     name: "setPassword",
     props:{
@@ -87,9 +89,12 @@ export default defineComponent({
                 }).then((response) => {
                     ElMessage({
                         type: "success",
-                        message: "修改密码成功",
+                        message: "密码已修改，请重新登录",
                     });
                     onClose()
+                    // 密码已变更，清除本地登录信息并回到登录页，避免继续以旧会话在线
+                    removeLoginInfo(true)
+                    router.replace('/login')
                  }).finally(() => {
                     loading.value = false
                 })

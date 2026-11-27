@@ -11,8 +11,8 @@
                     <span v-html="item.text"></span>  
                     <!-- <g-md-render class="md-info" :data="item.text"></g-md-render> -->
                 </div>
-                <div class="rowFlexBetween" v-if="item.status === 'end'">
-                    <div>
+                <div class="item-footer" v-if="item.status === 'end'">
+                    <div class="actions">
                         <el-button size="small" @click="insertText(item.text)">插入</el-button>
                         <el-button size="small" @click="replaceText(item.text)">替换</el-button>
                         <el-button size="small" @click="copyHandler(item.text)">复制</el-button>
@@ -30,8 +30,9 @@ import store from '@/store'
 import { ElMessage } from 'element-plus'
 import { copyHandler, timestampTransform } from '@/utils';
 import { sentenceSuggesstion } from '../service/api'
-import { chatMessages } from '../../../outline/components/service/messages'
-import { DifyPolishApiKey, userID } from '@/utils/header'
+import { chatMessages } from '@/agent/messages'
+import { DifyPolishApiKey } from '@/agent/apiKeys'
+import { userID } from '@/utils/header'
 
 export default defineComponent({
     props: {
@@ -221,9 +222,29 @@ export default defineComponent({
     color: #535456;
     line-height: 20px;
 }
+.item-footer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px 12px;
+    margin-top: 4px;
+}
+.actions {
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 8px;
+}
+.actions :deep(.el-button) {
+    margin-left: 0;
+}
 .date {
+    margin-left: auto;
+    flex: 0 0 auto;
+    white-space: nowrap;
     font-size: 13px;
     color: #8A8C8E;
-    line-height: 12px;
+    line-height: 20px;
 }
 </style>

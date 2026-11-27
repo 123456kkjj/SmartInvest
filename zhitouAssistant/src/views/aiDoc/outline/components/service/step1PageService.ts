@@ -1,6 +1,6 @@
 import modal from '@/utils/modal'
 import { reactive } from 'vue'
-import { templateDetail } from './api'
+import { templateDetail } from '@/agent/api'
 import { ElMessageBox } from 'element-plus'
 
 const zoomInCallback = async (row) => {

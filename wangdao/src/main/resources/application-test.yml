@@ -166,3 +166,13 @@ web-search:
   param-summary: ${WEB_SEARCH_PARAM_SUMMARY:true}
   # 参数： 搜索指定时间范围内的网页
   param-count: ${WEB_SEARCH_PARAM_COUNT:20}
+
+# ==================== MinerU 官方云文档解析 ====================
+mineru:
+  api-url: ${MINERU_API_URL:https://mineru.net}
+  # 必填：通过环境变量 MINERU_TOKEN 注入，不要提交真实值
+  token: ${MINERU_TOKEN:}
+  # pipeline(默认) / vlm / MinerU-HTML
+  model-version: ${MINERU_MODEL_VERSION:pipeline}
+  # 单次请求超时（毫秒）
+  timeout: ${MINERU_TIMEOUT:600000}

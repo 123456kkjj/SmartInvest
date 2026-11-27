@@ -46,7 +46,7 @@ import { computed, defineComponent, nextTick, onMounted, reactive, ref, toRefs, 
 import { useRouter } from 'vue-router'
 import store from '@/store'
 import pageData from './service/step3PageService'
-import { writeArticle } from './service/api'
+import { writeArticle } from '@/agent/api'
 import { ElMessageBox } from 'element-plus'
 import modal from '@/utils/modal'
 import getThemeConfig from '@/theme/index'

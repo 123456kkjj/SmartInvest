@@ -7,7 +7,8 @@
  * @Description: 这是默认设置,请设置`customMade`, 打开koroFileHeader查看配置 进行设置: https://github.com/OBKoro1/koro1FileHeader/wiki/%E9%85%8D%E7%BD%AE
  */
 import request from '@/utils/request';
-import { axiosWithHeaders,DifyWriteApiKey } from '@/utils/header'
+import { axiosWithHeaders } from '@/utils/header'
+import { DifyWriteApiKey } from './apiKeys'
 export function templateClassificationTree(params?: any){
     return request({
         url:'/write/template/classification/tree',
@@ -107,9 +108,9 @@ const AGENT_APP_NAMES: Record<string, string> = {
   tow: '大纲与要求',
   content: '标书内容生成',
 }
-// 返回结构与原网关 /v1/info 一致：{ data: { name, description } }
+// 保留页面原模型数据结构，未由本地元信息提供的字段使用空值
 const agentInfo = (appName: string) =>
-  Promise.resolve({ data: { name: AGENT_APP_NAMES[appName], description: '' } })
+  Promise.resolve({ data: { id: '', welcome: '', name: AGENT_APP_NAMES[appName], description: '' } })
 
 //获取大纲应用基本信息（大纲生成应用）
 export function outlineAgentInfo(_data?: any) {

@@ -54,3 +54,9 @@ system:
     adminUser: admin
     #管理员权限角色编码
     adminRole: admin_role
+
+# ==================== 应用部署形态（dev/prod/test 公用） ====================
+# enterprise: 企业版(全功能) | personal: 个人版(仅业务功能、密码修改与模型配置)
+# 运行期读取，前端通过 GET /app/info 获取；切换形态后重启后端并刷新前端即可生效
+app:
+  mode: ${APP_MODE:enterprise}

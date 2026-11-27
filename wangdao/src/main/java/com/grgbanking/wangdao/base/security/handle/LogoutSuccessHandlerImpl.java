@@ -30,8 +30,7 @@ public class LogoutSuccessHandlerImpl implements LogoutSuccessHandler {
     public void onLogoutSuccess(HttpServletRequest request, HttpServletResponse response, Authentication authentication) throws IOException, ServletException {
         LoginUser loginUser = tokenUtil.getLoginUser(request);
         if (!Objects.isNull(loginUser)){
-            String token = tokenUtil.getToken(request);
-            tokenUtil.delLoginUser(token);
+            tokenUtil.delLoginUserByUserId(String.valueOf(loginUser.getUser().getId()));
         }
     }
 }

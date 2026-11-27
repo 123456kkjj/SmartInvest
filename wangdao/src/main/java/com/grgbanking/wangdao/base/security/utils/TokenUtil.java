@@ -103,14 +103,13 @@ public class TokenUtil {
 
 
     /**
-     * 删除redis中的用户信息
+     * 按用户ID删除redis中的登录信息（退出登录、修改密码后强制下线）
      *
-     * @param token
+     * @param userId 用户ID
      */
-    public void delLoginUser(String token) {
-        if (StringUtils.hasText(token)) {
-            String userKey = getRedisTokenKey(token);
-            redisCache.deleteObject(userKey);
+    public void delLoginUserByUserId(String userId) {
+        if (StringUtils.hasText(userId)) {
+            redisCache.deleteObject(getRedisTokenKey(userId));
         }
     }
 

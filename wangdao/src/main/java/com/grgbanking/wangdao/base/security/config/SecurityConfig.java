@@ -94,6 +94,8 @@ public class SecurityConfig {
                 .antMatchers("/swagger-ui.html","/doc.html/**", "/swagger-resources/**", "/webjars/**", "/*/api-docs", "/druid/**","/doc.html").permitAll()
                 // 无需权限访问
                 .antMatchers("/image/**", "/wx/**", "/minio/**", "/dict/items", "/sys-config/items", "/parser/callback").permitAll()
+                // 应用形态信息（个人版/企业版），前端登录前即可获取
+                .antMatchers("/app/info").permitAll()
                 // 智能体网关(Dify 协议兼容层): 网关内部按 AppKey 鉴权, 不走 JWT
                 .antMatchers("/v1/**").permitAll()
                 // 长连接去除权限

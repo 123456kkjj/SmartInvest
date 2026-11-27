@@ -16,9 +16,73 @@
                 <optimization :type="chooseMenuInfo.type" :textParams="chooseMenuInfo.textParams" :article="article" @replaceText="replaceText" @insertText="insertText" @insertContent="insertContentToEditor"></optimization>
             </div>
         </div>
-        <!-- GI智能问答：页面右缘浮动按钮 + 右侧滑出聊天面板 -->
-        <div class="gi-chat-entry" :class="[giChatVisible && 'active']" title="GI智能问答" @click.stop="giChatVisible = !giChatVisible">
-            <img class="gi-chat-icon" src="@/assets/img/brand/gi-pigeon.svg" alt="GI智能问答" />
+        <!-- 信鸽问答：页面右缘浮动按钮（可拖拽） + 右侧滑出聊天面板 -->
+        <div ref="giChatEntryRef" class="gi-chat-entry"
+            :class="[giChatVisible && 'active', giChatPos && 'custom-pos', giDragging && 'dragging']"
+            :style="giChatStyle" title="信鸽问答（可拖动）"
+            @mousedown.stop.prevent="onGiChatDragStart" @click.stop="onGiChatEntryClick">
+            <!-- 信鸽内涵的桌面机器人：显示器头（屏内“飞信”图标）+ 阶梯鸽翼 + 笔记本书桌场景 -->
+            <svg class="gi-chat-icon" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <defs>
+                    <filter id="giSealShadow" x="-40%" y="-40%" width="180%" height="180%">
+                        <feDropShadow dx="0" dy=".6" stdDeviation=".6" flood-color="#7A5A10" flood-opacity=".35" />
+                    </filter>
+                </defs>
+                <!-- 机器人本体：外层 gi-pigeon 负责跟随鼠标，内层 gi-bob 负责呼吸浮动 -->
+                <g class="gi-pigeon">
+                    <g class="gi-bob">
+                        <!-- 桌面投影 -->
+                        <ellipse cx="32" cy="53.8" rx="11.5" ry="1.7" fill="#004F3B" fill-opacity=".28" />
+                        <!-- 肩后鸽翼：阶梯块面，hover 时轻振 -->
+                        <g class="gi-wing-l">
+                            <path d="M26 34.6V27.4H22V24h-4.4v-2.8h-3.2V25h2.2v3h2.2v6.6z" fill="#DDF4EC"
+                                stroke="#9FD6C6" stroke-width=".8" stroke-linejoin="round" />
+                        </g>
+                        <g class="gi-wing-r">
+                            <path d="M38 34.6V27.4h4V24h4.4v-2.8h3.2V25h-2.2v3h-2.2v6.6z" fill="#DDF4EC"
+                                stroke="#9FD6C6" stroke-width=".8" stroke-linejoin="round" />
+                        </g>
+                        <!-- 颈部 + 机身 + 金色腰线 -->
+                        <rect x="30" y="23.4" width="4" height="4.4" rx="1" fill="#0A6B55" />
+                        <rect x="26.4" y="25.2" width="11.2" height="11.6" rx="2" fill="#FFFFFF" stroke="#9FD6C6"
+                            stroke-width=".8" />
+                        <rect x="26.4" y="25.2" width="11.2" height="2.2" rx="1.1" fill="#DDF2EA" />
+                        <rect x="28.4" y="30.2" width="7.2" height="1.5" rx=".75" fill="#E8C36A" />
+                        <!-- 信鸽冠羽（方块羽，压在被头遮住根部） -->
+                        <g fill="#FFFFFF" stroke="#9FD6C6" stroke-width=".6">
+                            <rect x="30.8" y="7" width="2.4" height="3" rx="1.2" />
+                            <rect x="28.4" y="7.4" width="2.2" height="2.6" rx="1.1"
+                                transform="rotate(-22 29.5 8.7)" />
+                            <rect x="33.4" y="7.4" width="2.2" height="2.6" rx="1.1"
+                                transform="rotate(22 34.5 8.7)" />
+                        </g>
+                        <!-- 显示器头 -->
+                        <rect x="20.8" y="9" width="22.4" height="16" rx="2.8" fill="#FDFEFD" stroke="#15806A"
+                            stroke-width=".9" />
+                        <rect x="22.8" y="11" width="18.4" height="12" rx="1.8" fill="#073A30" />
+                        <!-- 屏内“飞信”：白信封 + 双翼 + 火漆封印（取信鸽传书之意） -->
+                        <path d="M25.6 17.4 29 14.2v4z" fill="#FFFFFF" fill-opacity=".9" />
+                        <path d="M38.4 17.4 35 14.2v4z" fill="#FFFFFF" fill-opacity=".9" />
+                        <rect x="28.6" y="14" width="6.8" height="5.4" rx=".9" fill="#FFFFFF" />
+                        <path d="M28.9 14.4 32 16.9 35.1 14.4" stroke="#073A30" stroke-width=".8"
+                            stroke-linejoin="round" />
+                        <circle cx="32" cy="16.9" r=".85" fill="#E8C36A" />
+                        <!-- 笔记本：屏盖背面 + 火漆鸽纹 + 底座 -->
+                        <rect x="20" y="36" width="24" height="15.4" rx="2.6" fill="#F2FBF7" stroke="#9FD6C6"
+                            stroke-width=".9" />
+                        <rect x="22" y="38.1" width="20" height="10.4" rx="1.6" fill="#E1F4EC" stroke="#C3E8DC"
+                            stroke-width=".8" />
+                        <g filter="url(#giSealShadow)">
+                            <circle cx="32" cy="43.4" r="2.3" fill="#E8C36A" stroke="#B8901F" stroke-width=".4" />
+                        </g>
+                        <path d="M29.2 43.2c-1.4-.6-2.4-1.6-3-2.8M34.8 43.2c1.4-.6 2.4-1.6 3-2.8" stroke="#E8C36A"
+                            stroke-width="1.2" stroke-linecap="round" />
+                        <rect x="21.6" y="50.4" width="20.8" height="3.8" rx="1.8" fill="#0A6B55" />
+                        <path d="M22.4 51.2h19.2" stroke="#4FD6B4" stroke-opacity=".55" stroke-width="1"
+                            stroke-linecap="round" />
+                    </g>
+                </g>
+            </svg>
         </div>
         <giChatPanel v-model:visible="giChatVisible" :doc-id="String(info.docId || '')" :get-tender-content="getTenderContentForChat"></giChatPanel>
         <!-- 我的文档直达的独立页面：左下角侧边菜单收缩开关（向导内嵌时由向导 outline/index.vue 提供） -->
@@ -88,13 +152,14 @@ import EventBus from '@/utils/eventBus';
 import useScrollToBottom from '@/utils/useScrollToBottom'
 import { tileData ,treeDataToMarkdown,treeDataToString ,treeDataToOne,transBreakToPara,processHtmlData,transformTreeData }from './service/editor'
 import moment from 'moment'
-import { DifyWriteApiKey, DifyFillApiKey, userID } from '@/utils/header'
+import { DifyWriteApiKey, DifyFillApiKey } from '@/agent/apiKeys'
+import { userID } from '@/utils/header'
 import { templateDetail } from '@/views/aiDoc/template/service/api'
 import axios from 'axios'
 import { getToken } from '@/utils/auth'
 import { parseFileWithMineruFull } from '../outline/components/service/mineru'
-import { writeAgentInfo , toStop } from '../outline/components/service/api'
-import { chatMessages } from '../outline/components/service/messages'
+import { writeAgentInfo , toStop } from '@/agent/api'
+import { chatMessages } from '@/agent/messages'
 import { knowledgeRetrieve } from '../knowledge/service/api'
 import { createSmartScroll } from '@/utils/smartScroll'
 import { debounce, deepCopy } from '@/utils/index'
@@ -143,6 +208,100 @@ export default defineComponent({
         const router = useRouter()
         // GI智能问答面板显隐
         const giChatVisible = ref(false)
+        // GI智能问答浮动入口：支持拖拽定位，位置持久化；鸽子随鼠标靠近轻微位移
+        const giChatEntryRef = ref<HTMLElement>()
+        const giChatPos = ref<{ left: number; top: number } | null>(null)
+        const giDragging = ref(false)
+        const giChatStyle = computed(() => giChatPos.value
+            ? { left: `${giChatPos.value.left}px`, top: `${giChatPos.value.top}px` }
+            : {})
+        let giDragState: { startX: number; startY: number; left: number; top: number; moved: boolean } | null = null
+        let giDragJustEnded = false
+        // 鸽子感应半径（px）与最大位移/倾角：靠近时朝向鼠标移动，但限制在原位附近
+        const GI_PIGEON_RANGE = 170
+        const GI_PIGEON_SHIFT = 5
+        const GI_PIGEON_TILT = 8
+        let giPigeonRaf = 0
+
+        function onGiChatDragStart(e: MouseEvent) {
+            const el = giChatEntryRef.value
+            if (!el || e.button !== 0) return
+            const rect = el.getBoundingClientRect()
+            giDragState = { startX: e.clientX, startY: e.clientY, left: rect.left, top: rect.top, moved: false }
+            giDragging.value = false
+            window.addEventListener('mousemove', onGiChatDragMove)
+            window.addEventListener('mouseup', onGiChatDragEnd)
+        }
+
+        function onGiChatDragMove(e: MouseEvent) {
+            const drag = giDragState
+            const el = giChatEntryRef.value
+            if (!drag || !el) return
+            const dx = e.clientX - drag.startX
+            const dy = e.clientY - drag.startY
+            if (!drag.moved && Math.hypot(dx, dy) < 4) return
+            drag.moved = true
+            giDragging.value = true
+            const w = el.offsetWidth || 62
+            const h = el.offsetHeight || 51
+            giChatPos.value = {
+                left: Math.min(Math.max(0, drag.left + dx), window.innerWidth - w),
+                top: Math.min(Math.max(0, drag.top + dy), window.innerHeight - h),
+            }
+        }
+
+        function onGiChatDragEnd() {
+            const moved = !!giDragState?.moved
+            giDragState = null
+            giDragging.value = false
+            window.removeEventListener('mousemove', onGiChatDragMove)
+            window.removeEventListener('mouseup', onGiChatDragEnd)
+            if (moved) {
+                // 拖拽结束后紧随的 click 不应触发展开/收起
+                giDragJustEnded = true
+                setTimeout(() => { giDragJustEnded = false }, 0)
+                if (giChatPos.value) {
+                    localStorage.setItem('giChatEntryPos', JSON.stringify(giChatPos.value))
+                }
+            }
+        }
+
+        function onGiChatEntryClick() {
+            if (giDragJustEnded) return
+            giChatVisible.value = !giChatVisible.value
+        }
+
+        // 鼠标靠近时鸽子朝鼠标方向轻微移动并带一点倾斜，离开后回位（营造“送标书”的呼应感）
+        function onGiChatMouseMove(e: MouseEvent) {
+            if (giPigeonRaf) return
+            giPigeonRaf = requestAnimationFrame(() => {
+                giPigeonRaf = 0
+                const el = giChatEntryRef.value
+                if (!el) return
+                if (giChatVisible.value) {
+                    el.style.setProperty('--pigeon-x', '0px')
+                    el.style.setProperty('--pigeon-y', '0px')
+                    el.style.setProperty('--pigeon-r', '0deg')
+                    return
+                }
+                const rect = el.getBoundingClientRect()
+                const dx = e.clientX - (rect.left + rect.width / 2)
+                const dy = e.clientY - (rect.top + rect.height / 2)
+                const dist = Math.hypot(dx, dy)
+                if (dist > GI_PIGEON_RANGE) {
+                    el.style.setProperty('--pigeon-x', '0px')
+                    el.style.setProperty('--pigeon-y', '0px')
+                    el.style.setProperty('--pigeon-r', '0deg')
+                    return
+                }
+                const k = 1 - dist / GI_PIGEON_RANGE
+                const ux = dx / (dist || 1)
+                const uy = dy / (dist || 1)
+                el.style.setProperty('--pigeon-x', `${(ux * GI_PIGEON_SHIFT * k).toFixed(2)}px`)
+                el.style.setProperty('--pigeon-y', `${(uy * GI_PIGEON_SHIFT * 0.7 * k).toFixed(2)}px`)
+                el.style.setProperty('--pigeon-r', `${(ux * GI_PIGEON_TILT * k).toFixed(2)}deg`)
+            })
+        }
         const state = reactive({
             article: '',
             paragraph:'',//段落内容
@@ -198,6 +357,31 @@ export default defineComponent({
         const userId = computed(() => {
             return localStorage.getItem("userId")
         })
+        // 同一次向导流程内"退出编辑器再进入"（URL 无 docId）复用上次创建的文档，
+        // 否则会新建空文档，看起来像"退出后内容就没了"（刷新因 URL 带 docId 所以正常）
+        const DOC_CACHE_KEY = 'aiDocDocCache'
+        const getBidFormKey = () => {
+            try {
+                const f = JSON.parse(sessionStorage.getItem('aiDocForm') || '{}')
+                return `${f.title || ''}#${f.fileSign || ''}#${JSON.stringify(f.outline || []).length}`
+            } catch (e) {
+                return ''
+            }
+        }
+        const readDocCache = (): { docId: string, key: string } | null => {
+            try {
+                return JSON.parse(sessionStorage.getItem(DOC_CACHE_KEY) || 'null')
+            } catch (e) {
+                return null
+            }
+        }
+        const writeDocCache = (docId: string) => {
+            try {
+                sessionStorage.setItem(DOC_CACHE_KEY, JSON.stringify({ docId, key: getBidFormKey() }))
+            } catch (e) {
+                console.warn('文档缓存失败', e)
+            }
+        }
         const initArticle = () => {
             const hasHistory = route.query.docId
             const from = route.query.from
@@ -212,6 +396,14 @@ export default defineComponent({
             }
             // 需要生成：不再自动生成全文，正文由左侧目录逐段/批量生成
             else {
+                // 同一份标书（大纲/标题未变）再次进入：复用上次文档，恢复已生成正文
+                const cached = readDocCache()
+                if (cached && cached.docId && cached.key === getBidFormKey()) {
+                    console.log('initArticle-复用上次文档---', cached.docId)
+                    router.replace({ query: { ...route.query, docId: cached.docId } })
+                    getArticleData(cached.docId)
+                    return
+                }
                 console.log('initArticle-生成文章---');
                 state.info.status = 'end'
                 state.info.renderScene = 'create'
@@ -220,6 +412,7 @@ export default defineComponent({
                 state.info.title = aiDocForm.title || '标书' + moment(new Date()).format('YYYYMMDDHHmmss')
                 createArticleId().then(docId => {
                     state.info.docId = String(docId)
+                    writeDocCache(state.info.docId)
                     router.push({
                         query: {
                             docId: state.info.docId
@@ -1577,8 +1770,8 @@ export default defineComponent({
                 console.warn('aiDocForm 缓存失败', e)
             }
         }
-        const getArticleData = () => {
-            const docId = String(route.query.docId)
+        const getArticleData = (docIdArg?: string) => {
+            const docId = docIdArg || String(route.query.docId)
             getArticleDetail(docId).then((res: any) => {
                console.log('getArticleDetail',res);
                 state.info.renderScene = 'history'
@@ -1625,6 +1818,12 @@ export default defineComponent({
                     state.businessCatalog = []
                     state.technologyCatalog = []
                 }
+            }).catch((err) => {
+                // 详情拉取失败时不再静默空白（原先无 catch，页面只剩会话里的目录，像"内容消失"）
+                console.error('获取文章详情失败', err)
+                // 缓存的 docId 可能已被删除：清掉缓存，下次进入重新创建
+                sessionStorage.removeItem(DOC_CACHE_KEY)
+                ElMessage.error('文档加载失败，请刷新页面重试')
             })
         }
         const getTemplateData = () => {
@@ -3354,9 +3553,26 @@ export default defineComponent({
             initSmartScroll()
             
             window.addEventListener("beforeunload", onBeforeUnload);
+            // 恢复上次拖拽位置（越界时回收进视口）
+            try {
+                const saved = localStorage.getItem('giChatEntryPos')
+                const pos = saved ? JSON.parse(saved) : null
+                if (pos && typeof pos.left === 'number' && typeof pos.top === 'number') {
+                    giChatPos.value = {
+                        left: Math.min(Math.max(0, pos.left), window.innerWidth - 62),
+                        top: Math.min(Math.max(0, pos.top), window.innerHeight - 51),
+                    }
+                }
+            } catch (e) {
+                localStorage.removeItem('giChatEntryPos')
+            }
+            window.addEventListener('mousemove', onGiChatMouseMove)
         })
         onBeforeUnmount(() => {
             window.removeEventListener("beforeunload", onBeforeUnload);
+            window.removeEventListener('mousemove', onGiChatMouseMove)
+            window.removeEventListener('mousemove', onGiChatDragMove)
+            window.removeEventListener('mouseup', onGiChatDragEnd)
         })
         return {
             ...toRefs(state),
@@ -3408,6 +3624,12 @@ export default defineComponent({
             menuCollapsedSelf,
             toggleMenu,
             giChatVisible,
+            giChatPos,
+            giChatEntryRef,
+            giChatStyle,
+            giDragging,
+            onGiChatDragStart,
+            onGiChatEntryClick,
             getTenderContentForChat,
         }
     },
@@ -3523,13 +3745,32 @@ export default defineComponent({
     display: flex;
     align-items: center;
     justify-content: center;
-    width: 56px;
-    height: 56px;
+    width: 64px;
+    height: 64px;
     border-radius: 50%;
-    cursor: pointer;
+    cursor: grab;
+    user-select: none;
     transition: transform 0.2s ease, opacity 0.3s ease;
     &:hover {
         transform: translateY(-50%) scale(1.08);
+    }
+    // 拖拽定位后改用 left/top，去掉默认的垂直居中位移
+    &.custom-pos {
+        right: auto;
+        top: auto;
+        transform: none;
+        &:hover {
+            transform: scale(1.08);
+        }
+    }
+    // 拖拽中：取消过渡与 hover 放大，避免跟手延迟
+    &.dragging {
+        cursor: grabbing;
+        transition: none;
+        transform: none;
+        &:hover {
+            transform: none;
+        }
     }
     // 面板展开时隐藏浮动按钮（面板自带关闭按钮）
     &.active {
@@ -3537,8 +3778,71 @@ export default defineComponent({
         pointer-events: none;
     }
     .gi-chat-icon {
-        width: 62px;
-        height: 51px;
+        display: block;
+        width: 64px;
+        height: 64px;
+        overflow: visible;
+    }
+    // 鸽子层：靠近鼠标时朝鼠标方向轻微位移+倾斜，离开后平滑回位
+    .gi-pigeon {
+        transform-box: fill-box;
+        transform-origin: 50% 65%;
+        transform: translate(var(--pigeon-x, 0px), var(--pigeon-y, 0px)) rotate(var(--pigeon-r, 0deg));
+        transition: transform 0.18s ease-out;
+    }
+    // 信鸽整体呼吸浮动
+    .gi-bob {
+        animation: gi-chat-bob 3.2s ease-in-out infinite;
+    }
+    // 肩后鸽翼轻微振翅；hover 时频率加快，呼应“送信”
+    .gi-wing-l,
+    .gi-wing-r {
+        transform-box: fill-box;
+        animation-duration: 3.2s;
+        animation-timing-function: ease-in-out;
+        animation-iteration-count: infinite;
+    }
+    .gi-wing-l {
+        transform-origin: 95% 80%;
+        animation-name: gi-chat-flap-l;
+    }
+    .gi-wing-r {
+        transform-origin: 5% 80%;
+        animation-name: gi-chat-flap-r;
+    }
+    &:hover .gi-wing-l,
+    &:hover .gi-wing-r {
+        animation-duration: 0.85s;
+    }
+}
+
+@keyframes gi-chat-bob {
+    0%,
+    100% {
+        transform: translateY(0);
+    }
+    50% {
+        transform: translateY(-1.2px);
+    }
+}
+
+@keyframes gi-chat-flap-l {
+    0%,
+    100% {
+        transform: rotate(0deg);
+    }
+    50% {
+        transform: rotate(3deg);
+    }
+}
+
+@keyframes gi-chat-flap-r {
+    0%,
+    100% {
+        transform: rotate(0deg);
+    }
+    50% {
+        transform: rotate(-3deg);
     }
 }
 

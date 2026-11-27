@@ -86,8 +86,8 @@ export default defineComponent({
     height: 44px;
     line-height: 44px;
     margin-top: 14px;
-    background: #F5FCF9;
-    border: 1px solid #D8EEE7;
+    background: #DFF6EE;
+    border: 1px solid #9FDCC8;
     border-radius: 100px;
     overflow: hidden;
 }
@@ -99,7 +99,7 @@ export default defineComponent({
 :deep(.slide-verify-slider-mask) {
     height: 44px;
     border-radius: 100px;
-    background: linear-gradient(90deg, #E5FBF3, #D9F8EE);
+    background: linear-gradient(90deg, #CFF3E6, #BEEFDF);
 }
 :deep(.slide-verify-slider-mask-item) {
     width: 44px;
@@ -142,8 +142,8 @@ export default defineComponent({
 }
 :deep(.container-success .slide-verify-slider-mask) {
     height: 44px;
-    border-color: #B9ECDC;
-    background: #D9F8EE;
+    border-color: #8FD5BE;
+    background: #BEEFDF;
 }
 :deep(.container-success .slide-verify-slider-mask-item) {
     height: 44px;

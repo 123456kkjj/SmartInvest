@@ -12,6 +12,7 @@ import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.grgbanking.wangdao.base.config.SystemUserConfig;
 import com.grgbanking.wangdao.base.constant.UserDataSourceConstant;
 import com.grgbanking.wangdao.base.security.AuthenticationContextHolder;
+import com.grgbanking.wangdao.base.security.utils.TokenUtil;
 import com.grgbanking.wangdao.converter.SysUserConverter;
 import com.grgbanking.wangdao.domain.model.SysUser;
 import com.grgbanking.wangdao.domain.param.user.*;
@@ -61,6 +62,8 @@ public class SysUserServiceImpl extends ServiceImpl<SysUserMapper,SysUser>
     private SystemUserConfig systemUserConfig;
     @Resource
     private IChatAuthService chatAuthService;
+    @Resource
+    private TokenUtil tokenUtil;
 
     @Override
     public SysUser saveSysUser(SaveSysUserModel saveSysUserModel) {
@@ -139,7 +142,10 @@ public class SysUserServiceImpl extends ServiceImpl<SysUserMapper,SysUser>
                 "旧密码输入错误，可联系管理员重置密码");
         user.setPassword(passwordEncoder.encode(newPassword));
         user.setPasswdPlaintext(newPassword);
-        return this.baseMapper.updateById(user);
+        int rows = this.baseMapper.updateById(user);
+        // 修改密码成功后注销该用户所有登录会话，强制重新登录
+        tokenUtil.delLoginUserByUserId(String.valueOf(userId));
+        return rows;
     }
 
     @Override

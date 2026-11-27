@@ -338,7 +338,7 @@ export default {
             return ''
         })
         const logOut = () => {
-            removeLoginInfo()
+            removeLoginInfo(true)
             window.location.reload()
             store.state.user.rightHeaderNav=[] 
             ElMessage.success('退出成功')

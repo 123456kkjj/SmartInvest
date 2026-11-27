@@ -119,7 +119,7 @@ export const exportTalkToWord = async (domRef, { title = '文章' }) => {
     // 6. 移除临时 div
     // document.body.removeChild(printDiv);
 }
-export const exportHTMLTextToWord = async (htmlText, { title = '文章' }) => {
+export const exportHTMLTextToWord = async (htmlText, { title = '文章', css = '' }: { title?: string, css?: string } = {}) => {
     // 1. 创建临时容器
     const printDiv = document.createElement('div');
     printDiv.id = 'print';
@@ -137,13 +137,14 @@ export const exportHTMLTextToWord = async (htmlText, { title = '文章' }) => {
     // 3.5 远程图片内联为 base64（html-docx-js 不下载远程图，不内联会丢失）
     await inlineRemoteImages(printDiv);
 
-    // 4. 获取 HTML 内容
+    // 4. 获取 HTML 内容（css 为调用方追加的样式，写在通用样式之后，便于覆盖）
     const printCont = printDiv.innerHTML;
     const content = `<!DOCTYPE html><html>
         <head>
             <meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
             <style>
                 ${styles}
+                ${css}
             </style>
         </head>
         <body>

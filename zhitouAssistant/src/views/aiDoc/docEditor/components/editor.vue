@@ -71,7 +71,7 @@ import Editor from '@tinymce/tinymce-vue'
 
 import { initConfig,initIframeConfig,resolveRelativeImageSrc,convertVmlShapes,applyWordPageSetup,normalizeBlankUnderlines,fitEditorPageZoom } from '@/assets/js/tinyEditorConfig'
 import { renderDocxFileToHtml, loadBidTemplateDoc } from './service/styledSectionExtract'
-import { extractBidTemplate } from '@/views/aiDoc/outline/components/service/api'
+import { extractBidTemplate } from '@/agent/api'
 import EventBus from '@/utils/eventBus';
 let editor
 let autoSaveTimer: ReturnType<typeof setTimeout> | null = null
@@ -175,6 +175,29 @@ export default defineComponent({
         //         // autoSave()
         //     }
         // }, { deep: true })
+
+        // 内容变化后防抖静默保存：生成结束或被编辑过的正文，8 秒无改动即落库，
+        // 避免"刷新后正文丢失"（原先只有生成结束时那一次保存，保存失败或无保存触发时无处可恢复）
+        let autoSaveTimer: ReturnType<typeof setTimeout> | null = null
+        watch([() => state.form.editor, () => prop.docBaseInfo.status], () => {
+            const st = prop.docBaseInfo.status
+            // 生成中（start/progress）不保存，避免流式高频写库
+            if (st !== 'end' && st !== 'error') {
+                if (autoSaveTimer) {
+                    clearTimeout(autoSaveTimer)
+                    autoSaveTimer = null
+                }
+                return
+            }
+            if (autoSaveTimer) clearTimeout(autoSaveTimer)
+            autoSaveTimer = setTimeout(() => {
+                autoSaveTimer = null
+                const cur = prop.docBaseInfo.status
+                if ((cur === 'end' || cur === 'error') && prop.docBaseInfo.docId) {
+                    saveDoc(true)
+                }
+            }, 8000)
+        })
 
         // 插入文本
         watch(() => prop.changeArea, () => {
@@ -793,7 +816,7 @@ export default defineComponent({
         }, 5000)
         // 已有保存请求在途时又触发保存（停止生成/自动保存时点重叠）：标记补发，在途请求结束后补一次，保证最新内容落库
         let saveAgain = false
-        const saveDoc = () => {
+        const saveDoc = (silent = false) => {
             flushPendingUpdate()
             const docId = prop.docBaseInfo.docId
             // console.log('saveDoc----',docId);
@@ -819,7 +842,7 @@ export default defineComponent({
             if (prop.docBaseInfo.bidTemplateId) data.bidTemplateId = prop.docBaseInfo.bidTemplateId
 
             docSave(data).then(res => {
-                ElMessage.success('保存成功')
+                if (!silent) ElMessage.success('保存成功')
             }).catch(() => {
                 ElMessage.error('保存失败，请重试')
             }).finally(() => {
@@ -865,6 +888,10 @@ export default defineComponent({
         })
         onUnmounted(() => {
             unbindSelectionFallbackListeners()
+            if (autoSaveTimer) {
+                clearTimeout(autoSaveTimer)
+                autoSaveTimer = null
+            }
             if (initPollTimer) {
                 clearInterval(initPollTimer)
                 initPollTimer = null

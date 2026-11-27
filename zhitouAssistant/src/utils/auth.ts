@@ -4,6 +4,7 @@ import { getModelList } from '@/views/wangdao/wangdaoModel/service/api'
 import { ElMessage } from 'element-plus'
 import router from '@/router/index'
 import { nextTick } from 'vue'
+import { clearAllBidDraft } from '@/views/aiDoc/outline/components/service/draftStore'
 
 export interface SettingsType {
   TokenKey:string,
@@ -27,13 +28,22 @@ export const removeToken = () => {
   return Cookies.remove(TokenKey)
 }
 
-export const removeLoginInfo = () => {
+export const removeLoginInfo = (clearDraft = false) => {
   // 移除用户信息
   localStorage.removeItem('allUserList')
   localStorage.removeItem('username')
+  // 清除应用形态缓存，避免退出/切换部署后沿用上一次的个人版/企业版形态
+  localStorage.removeItem('APP_MODE')
   store.commit('user/saveCurrentUser', {})
   // 移除token
   removeToken()
+  // 主动退出登录/改密下线（clearDraft=true）时，清空标书智写的本地草稿与会话缓存，
+  // 避免再次进入仍显示上一次上传的文件；token 过期等被动失效保留草稿以便重新登录后继续
+  if (clearDraft) {
+    sessionStorage.removeItem('aiDocForm')
+    sessionStorage.removeItem('aiDocFile')
+    clearAllBidDraft().catch(() => {})
+  }
 }
 
 // 读取登录的时间

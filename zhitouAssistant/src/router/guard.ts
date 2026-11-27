@@ -7,7 +7,14 @@ import store from '@/store'
 import { appLogin, oaLogin } from "@/views/login/api";
 import { setToken, setDefaultModel } from "@/utils/auth";
 import { getNearRoute, isNeedRedirect } from '@/utils';
-import { stopAllAgentTasks } from '@/utils/agentTask'
+import { stopAllAgentTasks } from '@/agent/task'
+import { loadAppInfo, isPersonalMode } from '@/utils/env'
+import { clearBidDraftOnExit } from '@/views/aiDoc/outline/components/service/draftStore'
+
+// 应用形态（个人版/企业版）：loadAppInfo 内部幂等，main.ts 启动时已优先拉取
+const syncAppMode = async () => {
+    await loadAppInfo()
+}
 
 // 路由切换（含浏览器返回/前进）：放弃并停止进行中的智能体响应
 router.beforeEach((to, from, next) => {
@@ -42,8 +49,14 @@ router.beforeEach(async (to, from, next) => {
     // 是否存在token
     const hasToken = getToken()
     if (hasToken) {
-        // 需要重定向的路由
-        if (isNeedRedirect(to.path)) {
+        await syncAppMode()
+        // 个人版不提供后台管理：禁止直接访问 /system 路由（一套产物运行时切换）
+        if (isPersonalMode.value && to.path.startsWith('/system')) {
+            next('/404')
+            return
+        }
+        // 需要重定向的路由（企业版登录后进入系统管理首页）
+        if (!isPersonalMode.value && isNeedRedirect(to.path)) {
             const p = getNearRoute(to.path)
             next(p)
             return
@@ -61,7 +74,13 @@ router.beforeEach(async (to, from, next) => {
     }
 });
 
-router.afterEach((to) => {
+router.afterEach((to, from) => {
     // 结束进度条
     NProgress.done()
+    // 离开“招标文件解析/写作向导”到其他页面（返回我的文档、浏览器返回、退出等）视为放弃本次任务，
+    // 清空本地草稿与会话缓存，避免下次进入还挂着上次的文件；
+    // 进入标书智写编辑器属于正常流程，不清；刷新页面不走路由钩子，仍可恢复进度
+    if (from.name === 'generateOutline' && to.name !== 'docEditor') {
+        clearBidDraftOnExit()
+    }
 });

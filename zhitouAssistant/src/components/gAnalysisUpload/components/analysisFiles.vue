@@ -8,7 +8,8 @@ import { defineComponent, reactive, toRefs, watch, onMounted, computed, nextTick
 import fileInfo from './fileInfo.vue'
 import { deepCopy } from '@/utils';
 import request from '@/utils/request';
-import { axiosWithHeaders,DifyApiKey,DifyStepApiKey,DifyBidApiKey } from '@/utils/header'
+import { axiosWithHeaders } from '@/utils/header'
+import { DifyBidApiKey } from '@/agent/apiKeys'
 export default defineComponent({
     props: {
         data: {

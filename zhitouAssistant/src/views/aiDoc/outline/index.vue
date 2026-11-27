@@ -4,7 +4,12 @@
             <g-step class="step" :steps="page.steps" v-model:activeValue="page.activeStep" @changeStep="changeStep"></g-step>
         </div>
         <div class="content" :class="[page.activeStep === 'step3' && 'content-4']">
-            <step1 v-model:isChangeStep="page.isChangeStep" v-model:data="form" v-model:fileList="page.fileList"  @nextStep="changeStep('stepExtract')" v-if="page.activeStep === 'step1'" ref="step1Ref"></step1>
+            <!-- 刷新后先恢复上次编辑进度（步骤/文件/抽取结果/大纲），避免回到第一步重新上传 -->
+            <div class="wizard-restoring" v-if="!page.activeStep">
+                <el-icon class="is-loading"><Loading /></el-icon>
+                <span>正在恢复上次编辑进度…</span>
+            </div>
+            <step1 v-model:isChangeStep="page.isChangeStep" v-model:data="form" v-model:fileList="page.fileList"  @nextStep="changeStep('stepExtract')" v-else-if="page.activeStep === 'step1'" ref="step1Ref"></step1>
             <!-- <step2 v-model:isChangeStep="page.isChangeStep" v-model:data="form" @prevStep="changeStep('step1')" @nextStep="changeStep('step3')" v-if="page.activeStep === 'step2'" ref="step2Ref"></step2> -->
             <!-- <step3 v-model:isChangeStep="page.isChangeStep" v-model:data="form" @prevStep="changeStep('step2')" @nextStep="changeStep('step4')" v-if="page.activeStep === 'step3'" ref="step3Ref"></step3> -->
             <stepExtract v-model:isChangeStep="page.isChangeStep" v-model:data="form" :fileList="page.fileList" @nextStep="changeStep('step2')" v-else-if="page.activeStep === 'stepExtract'" ref="stepExtractRef"></stepExtract>
@@ -19,7 +24,7 @@
     </div>
 </template>
 <script lang="ts">
-import { computed, defineComponent, onMounted, reactive, ref, toRefs, watch } from 'vue'
+import { computed, defineComponent, onBeforeUnmount, onMounted, reactive, ref, toRefs, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import store from '@/store'
 import step1 from './components/step1.vue'
@@ -31,6 +36,11 @@ import stepOutline from './components/stepOutline.vue'
 // import step5 from './components/step5.vue'
 import step6 from '../../aiDoc/docEditor/index.vue'
 import getThemeConfig from '@/theme/index'
+import { loadDraftMeta, loadDraftBlob, saveWizardState, loadWizardState, clearWizardState } from './components/service/draftStore'
+
+// 模块级标记：本次页面会话是否已进入过向导。
+// 整页加载（F5/重新打开）后首次进入才恢复上次进度；应用内退出再点菜单进入视为新任务，回到第一步。
+let wizardEnteredInSession = false
 
 export default defineComponent({
     components: {
@@ -56,7 +66,7 @@ export default defineComponent({
         const route = useRoute()
         const state = reactive({
             page: {
-                activeStep: 'step1',
+                activeStep: '', // 空值表示恢复中，恢复完成后才渲染对应步骤（刷新后停留在上次步骤）
                 // steps: [
                 //     { label: '写作场景', value: 'step1' },
                 //     { label: '基础信息', value: 'step2' },
@@ -78,6 +88,7 @@ export default defineComponent({
                 docId: '',
                 title: '',
                 summary: '',//摘要信息
+                tenderFileName: '',// 当前招标文件名，恢复草稿时回填，避免重复解析
                 parseText: '',// MinerU 解析出的招标文件全文，供关键信息抽取/大纲生成使用
                 parseBlocks: [],// MinerU content_list 结构化块，供"从原文档抽取"按标题层级精确截取
             }
@@ -130,26 +141,92 @@ export default defineComponent({
         const setMenuByStep = (step) => {
             store.commit('others/updateDict', { name: 'isMenuCollapse', value: step === 'step3' })
         }
+        // ===== 向导进度持久化：刷新后回到上次步骤，并恢复文件/抽取/大纲，不用重新上传 =====
+        const WIZARD_STEPS = ['step1', 'stepExtract', 'step2', 'step3']
+        let wizardReady = false
+        let wizardTimer: any = null
+        // 保存当前进度快照（剔除 parseText/parseBlocks，这两项随文件草稿单独保存）
+        const saveWizard = () => {
+            if (!wizardReady || !WIZARD_STEPS.includes(state.page.activeStep)) return
+            const { parseText, parseBlocks, ...rest } = state.form as any
+            saveWizardState({ activeStep: state.page.activeStep, form: rest })
+                .catch(e => console.warn('[wizard] 保存向导进度失败', e))
+        }
+        const scheduleSaveWizard = () => {
+            if (!wizardReady) return
+            clearTimeout(wizardTimer)
+            wizardTimer = setTimeout(saveWizard, 600)
+        }
+        // 恢复上次进度：query.step 优先 → 向导快照记录的步骤 → 第一步
+        const restoreWizard = async () => {
+            // 只有整页加载后的首次进入才恢复；应用内重新进入向导从第一步（文档解析/上传）开始
+            const isFirstEnterInSession = !wizardEnteredInSession
+            wizardEnteredInSession = true
+            let targetStep = String(route.query.step || '')
+            if (!WIZARD_STEPS.includes(targetStep)) targetStep = ''
+            if (!targetStep && !isFirstEnterInSession) {
+                // 主动重新进入：清掉上次的步骤快照，避免再次刷新时跳回旧步骤
+                clearWizardState().catch(e => console.warn('[wizard] 清理向导进度失败', e))
+                state.page.activeStep = 'step1'
+                setMenuByStep('step1')
+                wizardReady = true
+                saveWizard()
+                return
+            }
+            let wizard: any = null
+            try {
+                wizard = await loadWizardState()
+            } catch (e) {
+                console.warn('[wizard] 读取向导进度失败', e)
+            }
+            if (!targetStep && WIZARD_STEPS.includes(wizard?.activeStep)) targetStep = wizard.activeStep
+            if (!targetStep) targetStep = 'step1'
+            // 表单结果：向导快照优先，缺失字段用旧的 sessionStorage 缓存兜底
+            const cachedForm = (() => {
+                try {
+                    return JSON.parse(sessionStorage.getItem('aiDocForm') || '{}')
+                } catch (e) {
+                    return {}
+                }
+            })()
+            state.form = { ...state.form, ...cachedForm, ...(wizard?.form || {}) }
+            // 目标不是第一步时 step1 不会挂载，由向导恢复文件与解析全文，避免提示重新上传
+            if (targetStep !== 'step1') {
+                try {
+                    const draft = await loadDraftMeta()
+                    if (draft?.files?.length) {
+                        const items: any[] = []
+                        for (const f of draft.files) {
+                            const raw = f.uid ? await loadDraftBlob(f.uid) : null
+                            items.push({ ...f, raw: raw || undefined })
+                        }
+                        state.page.fileList = items
+                        if (!state.form.parseText && draft.parseText) state.form.parseText = draft.parseText
+                        if (!state.form.parseBlocks?.length && draft.parseBlocks?.length) state.form.parseBlocks = draft.parseBlocks
+                        if (!state.form.tenderFileName && items[0]?.name) state.form.tenderFileName = items[0].name
+                        if (!state.form.title && items[0]?.name) state.form.title = items[0].name
+                    }
+                } catch (e) {
+                    console.warn('[wizard] 恢复文件草稿失败', e)
+                }
+            }
+            state.page.activeStep = targetStep
+            setMenuByStep(targetStep)
+            wizardReady = true
+            saveWizard()
+        }
         watch(() => state.page.activeStep, (step) => {
             setMenuByStep(step)
+            saveWizard()
         })
+        watch(() => state.form, () => scheduleSaveWizard(), { deep: true })
         onMounted(() => {
-            // 支持通过 query 直达指定步骤（如 ?step=step3 直接显示第四步标书智写），不影响正常逐步流程
-            const targetStep = route.query.step as string
-            if (['step1', 'stepExtract', 'step2', 'step3'].includes(targetStep)) {
-                const cached = sessionStorage.getItem('aiDocForm')
-                if (cached) {
-                    try {
-                        state.form = { ...state.form, ...JSON.parse(cached) }
-                    }
-                    catch (e) {
-                        // 缓存解析失败则忽略，不影响直达步骤
-                    }
-                }
-                state.page.activeStep = targetStep
-            }
-            setMenuByStep(state.page.activeStep)
+            restoreWizard()
         })
+        // 刷新前兜底保存一次，避免防抖窗口内直接刷新丢改动
+        const onBeforeUnload = () => saveWizard()
+        onMounted(() => window.addEventListener('beforeunload', onBeforeUnload))
+        onBeforeUnmount(() => window.removeEventListener('beforeunload', onBeforeUnload))
         // 离开向导的菜单状态由布局层（aiDocLayout）统一接管（按目标页面设置收起/展开），不再在卸载时恢复
         return {
             ...toRefs(state),
@@ -239,6 +316,21 @@ export default defineComponent({
     &.content-4 {
         width: 100%;
         overflow: hidden;
+    }
+}
+// 刷新后恢复进度的占位提示
+.wizard-restoring {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 100%;
+    min-height: 320px;
+    font-size: 14px;
+    color: #8AA9A0;
+    .el-icon {
+        margin-right: 8px;
+        font-size: 18px;
+        color: #00A97F;
     }
 }
 // 第四步：左下角侧边菜单收缩开关

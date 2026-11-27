@@ -27,7 +27,7 @@ import { computed, defineComponent, nextTick, onBeforeMount, onMounted, reactive
 import { useRouter } from 'vue-router'
 import store from '@/store'
 import pageData from './service/step1PageService'
-import { templateClassificationTree, templatePageQuery } from './service/api'
+import { templateClassificationTree, templatePageQuery } from '@/agent/api'
 import getThemeConfig from '@/theme/index'
 
 export default defineComponent({

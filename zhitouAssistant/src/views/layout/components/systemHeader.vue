@@ -101,7 +101,7 @@ export default defineComponent({
             return store.getters?.currentUser?.nickName
         })
         const logOut = () => {
-            removeLoginInfo()
+            removeLoginInfo(true)
             router.push('/login')
             store.state.user.rightHeaderNav=[] 
         }

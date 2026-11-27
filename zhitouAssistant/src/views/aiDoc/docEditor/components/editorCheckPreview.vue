@@ -4,7 +4,7 @@
         <div class="aiDoc-editor-check—preview">
             <div class="preview-content" ref="contentRef" v-html="content"></div>
             <div class="preview-footer">
-                <el-button color="#624AFF" @click="onSubmit">校对完成</el-button>
+                <el-button :color="getThemeConfig.primaryColor" @click="onSubmit">校对完成</el-button>
             </div>
         </div>
     </div>
@@ -14,6 +14,7 @@ import { ref, nextTick, onMounted, onUnmounted } from 'vue';
 import EventBus from '@/utils/eventBus';
 import dom from '@/utils/dom';
 import { debounce } from '@/utils';
+import getThemeConfig from '@/theme/index';
 
 const contentRef = ref()
 const visible = ref(false)
@@ -107,10 +108,11 @@ const updateEditorHeight = () => {
 
 // 保存
 function onSubmit() {
-    for (let i = 0; i < nodes.length; i++) {
-        const textNode = document.createTextNode(nodes[i].innerText)
-        nodes[i].parentNode.replaceChild(textNode, nodes[i])
-    }
+    // nodes 是实时 HTMLCollection，边遍历边替换会漏掉节点，先取快照
+    Array.from(nodes).forEach((node: any) => {
+        const textNode = document.createTextNode(node.innerText)
+        node.parentNode.replaceChild(textNode, node)
+    })
     const result = contentRef.value.innerHTML
     console.log(result);
     EventBus.emit('editor/check/save', result)
@@ -158,7 +160,6 @@ onUnmounted(() => {
 
         .el-button {
             height: 32px;
-            background: linear-gradient(213deg, #2A92F4 1%, #2A5BF4 100%);
             border-radius: 4px 4px 4px 4px;
         }
     }

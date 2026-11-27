@@ -25,6 +25,9 @@
                     </div>
                     <template #dropdown>
                         <el-dropdown-menu>
+                            <el-dropdown-item v-if="isPersonal" @click="toModelConfig">
+                                模型配置
+                            </el-dropdown-item>
                             <el-dropdown-item @click="logOut">
                                 退出
                             </el-dropdown-item>
@@ -46,7 +49,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { useStore } from 'vuex'
 import { ElMessageBox } from 'element-plus'
 import modal from "@/utils/modal"
-import { isNoBrandEnv, isLawEnv, getAiDocLogoUrl, getBrandName } from '@/utils/env'
+import { isNoBrandEnv, isLawEnv, getAiDocLogoUrl, getBrandName, isPersonalMode } from '@/utils/env'
 
 export default {
     props:{
@@ -101,19 +104,27 @@ export default {
         const toManage = () => {
             router.push('/system')
         }
+        // 个人版的模型配置入口
+        const isPersonal = isPersonalMode
+        const toModelConfig = () => {
+            router.push('/personal/modelConfig')
+        }
         const logOut = () => {
-            removeLoginInfo()
+            removeLoginInfo(true)
             router.push('/login')
             store.state.user.rightHeaderNav=[] 
         }
         // 是否仍停留在 AI 写作相关页（向导 / 标书智写）：
         // 这两类页面视觉一致，回退到其中一个用户仍会觉得“没退出去”
         const isAiWritingPath = (path) => /^\/aiDoc\/(generateOutline|docEditor)/.test(String(path || ''))
-        // 安全返回：历史无上一页（登录重定向/直达进入）或上一页仍是 AI 写作页时，
-        // 回退不会真正离开，统一回落到“我的文档”，避免点确定后仍停在原页
+        // 登录页/免登录页不能作为回退目标：登录后历史记录上一页就是 /login，
+        // 点“返回”会退回登录页，看起来像被退出系统
+        const unsafeBackPaths = ['/', '/login', '/autoLogin', '/404', '/docEditorDebug']
+        // 安全返回：历史无上一页（登录重定向/直达进入）、上一页仍是 AI 写作页、
+        // 或上一页是登录相关页面时，回退不会真正离开，统一回落到“我的文档”
         const exitTo = (fallback = '/aiDoc/myFiles') => {
             const historyState = router.options.history.state || {}
-            if (!historyState.back || isAiWritingPath(historyState.back)) {
+            if (!historyState.back || isAiWritingPath(historyState.back) || unsafeBackPaths.includes(historyState.back)) {
                 router.push(fallback)
                 return
             }
@@ -158,6 +169,10 @@ export default {
                 })
         }
         const isAdmin = computed(() => {
+            // 个人版不提供后台管理入口
+            if (isPersonal.value) {
+                return false
+            }
             const hasSystemMenu = store.getters?.menus?.some(item => item.url.includes('/system'))
             if(hasSystemMenu){
                 return true
@@ -186,6 +201,8 @@ export default {
             canShowBack,
             showBackText,
             isAdmin,
+            isPersonal,
+            toModelConfig,
             isLawEnv,
             isLawCopEnv,
             isOaEnv,
