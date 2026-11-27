@@ -16,6 +16,29 @@
 | MinerU 云 API | https://mineru.net | 文档解析改为官方云 API，后端启动需注入 `MINERU_TOKEN`（不写代码/仓库）；本地不再需要 8000 端口容器 |
 | Milvus / Gotenberg | 19530 / 13000 | `D:\DevRoot\Tools\ai-stack` 下 `docker compose up -d`（Gotenberg 仍用于 HTML/扫描件转 PDF） |
 
+## 2026-11-27 P3 单机版验证安装包（Inno Setup）
+
+**产物**：`D:\DevRoot\DevProject\installer\output\XingeSingleSetup.exe`（329 MB，未签名）。
+
+**工具**：Inno Setup 7（`D:\Soft\InnoSetup\Inno Setup 7\ISCC.exe`；此前默认路径/PATH 未找到，属排查遗漏）。
+
+**包内容**（`installer\pkg`）：
+- `runtime/`：jlink 精简 JRE（76 MB）。
+- `app/wangdao.jar`：后端 + 前端（后端托管，访问 `/api/`）。
+- `redis/`、`minio/`：绿色版（**已排除 MinIO 的 data/data-v2 业务文件**）。
+- `start.bat` / `stop.bat`：启动 Redis/MinIO/后端并用 Edge `--app` 打开。
+- 安装向导输入本机 MySQL(3306) 密码，写入 `{app}\config\db.env`。
+
+**当前限制（验证版）**：
+- 复用本机 MySQL，未内嵌 MySQL 初始化；正式版需内嵌 MySQL（schema 合并 + 端口隔离 3307/6380/9100）。
+- 未做代码签名，Windows SmartScreen 可能提示未知发布者。
+- 运行时数据（授权/日志）在 `%LOCALAPPDATA%\XingeSingle`，卸载不删除。
+
+**重新编译**：
+```bat
+"D:\Soft\InnoSetup\Inno Setup 7\ISCC.exe" "D:\DevRoot\DevProject\installer\installer.iss"
+```
+
 ## 2026-11-27 P2 个人版后台自动登录（打开即用）
 
 **目标**：个人版无需输入账号密码，启动后自动用内置账号登录，实现「打开即用」。
