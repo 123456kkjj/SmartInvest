@@ -16,6 +16,22 @@
 | MinerU 云 API | https://mineru.net | 文档解析改为官方云 API，后端启动需注入 `MINERU_TOKEN`（不写代码/仓库）；本地不再需要 8000 端口容器 |
 | Milvus / Gotenberg | 19530 / 13000 | `D:\DevRoot\Tools\ai-stack` 下 `docker compose up -d`（Gotenberg 仍用于 HTML/扫描件转 PDF） |
 
+## 2026-11-27 P1.5 未激活拦截器
+
+**目标**：授权过期/无效时拦住业务接口，只放行激活、登录、机器码与静态资源，形成后端闭环。
+
+**新增**：
+- `base/license/LicenseGuardInterceptor`：仅 `app.license.enabled=true` 生效；`ACTIVATED/TRIAL/DISABLED` 放行，`EXPIRED/INVALID` 返回 HTTP 403 + `{"code":4031,"msg":"软件未激活或授权已过期，请先激活","state":"..."}`。
+- `base/license/LicenseGuardConfig`：拦 `/**`，排除 `/app/**`、登录相关、`/v1/**`、长连接、静态资源、公开资源、swagger。
+
+**测试**（`LicenseGuardInterceptorTest`）：未启用放行、已激活/试用放行、过期/无效 403（含 `code:4031`）、OPTIONS 放行，共 6 个用例通过。
+
+**说明**：
+- 与 `PersonalModeGuardInterceptor` 并存，各管各的前缀，互不影响。
+- 未激活时用户仍可调用 `/app/license/*` 与 `/app/machine-code`，便于前端跳激活页。
+
+**回滚**：删除两个类即可（无其他改动）。
+
 ## 2026-11-27 P1 后端离线授权模块（激活 / 验签 / 试用 / 容错）
 
 **目标**：为单机版提供离线授权闭环：机器码 → 私钥签发激活码 → 客户端验签激活 → 状态查询。
