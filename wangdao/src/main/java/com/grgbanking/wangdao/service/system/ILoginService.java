@@ -23,6 +23,11 @@ public interface ILoginService {
     String sysLogin(LoginBody loginBody, HttpServletRequest request);
 
     /**
+     * 个人版自动登录（无需密码，用于单机版打开即用）
+     */
+    String personalAutoLogin(HttpServletRequest request);
+
+    /**
      * 第三方平台登录
      */
     COPLoginResult appLogin(COPLoginBody loginBody, HttpServletRequest request);

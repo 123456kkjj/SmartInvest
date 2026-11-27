@@ -42,6 +42,15 @@ public class SysLoginController {
         return R.ok(map,"登录成功");
     }
 
+    @ApiOperation("个人版自动登录")
+    @PostMapping("/app/auto-login")
+    public R personalAutoLogin(HttpServletRequest request){
+        String token = loginService.personalAutoLogin(request);
+        Map<String, Object> map = new HashMap<>();
+        map.put(Constants.TOKEN,token);
+        return R.ok(map,"登录成功");
+    }
+
     @ApiOperation("验证码接口")
     @GetMapping("/captcha")
     public void captcha(@RequestParam String key, HttpServletResponse response) throws IOException {

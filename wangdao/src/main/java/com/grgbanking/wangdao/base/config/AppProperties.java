@@ -30,6 +30,9 @@ public class AppProperties {
     /** 部署形态 */
     private String mode = MODE_ENTERPRISE;
 
+    /** 个人版内置自动登录账号（需存在于数据库中） */
+    private String personalUsername = "admin";
+
     /**
      * 是否为个人版形态
      */

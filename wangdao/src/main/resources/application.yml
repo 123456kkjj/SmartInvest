@@ -67,3 +67,5 @@ app:
     public-key: ${LICENSE_PUBLIC_KEY:classpath:license/license-public.pem}
     data-dir: ${LICENSE_DATA_DIR:${user.home}/.wangdao/license}
     trial-days: ${LICENSE_TRIAL_DAYS:7}
+  # 个人版内置自动登录账号（需存在于数据库）
+  personal-username: ${APP_PERSONAL_USERNAME:admin}

@@ -7,9 +7,12 @@ import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.JSONObject;
 import com.baomidou.mybatisplus.core.toolkit.StringUtils;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
+import com.grgbanking.wangdao.base.config.AppProperties;
 import com.grgbanking.wangdao.base.config.CaptchaProperties;
 import com.grgbanking.wangdao.base.constant.*;
 import com.grgbanking.wangdao.base.exception.BaseException;
+import com.grgbanking.wangdao.base.license.LicenseService;
+import com.grgbanking.wangdao.base.license.LicenseStatus;
 import com.grgbanking.wangdao.base.security.AuthenticationContextHolder;
 import com.grgbanking.wangdao.base.security.pojo.LoginUser;
 import com.grgbanking.wangdao.base.security.utils.TokenUtil;
@@ -71,6 +74,10 @@ public class LoginServiceImpl implements ILoginService {
     private TokenUtil tokenUtil;
     @Resource
     private IChatAuthService chatAuthService;
+    @Resource
+    private AppProperties appProperties;
+    @Resource
+    private LicenseService licenseService;
 
     @Override
     public String sysLogin(LoginBody loginBody, HttpServletRequest request){
@@ -130,6 +137,33 @@ public class LoginServiceImpl implements ILoginService {
             recordLoginInfo(loginLog);
         }
 
+        return token;
+    }
+
+    @Override
+    public String personalAutoLogin(HttpServletRequest request) {
+        if (appProperties == null || !appProperties.personalMode()) {
+            throw new BaseException("当前非个人版，不提供自动登录");
+        }
+        LicenseStatus license = licenseService.status();
+        if (license != null && (LicenseService.STATE_EXPIRED.equals(license.getState())
+                || LicenseService.STATE_INVALID.equals(license.getState()))) {
+            throw new BaseException("软件未激活或授权已过期，请先激活");
+        }
+        String username = appProperties.getPersonalUsername();
+        SysUser user = sysUserService.selectUserByUserName(username);
+        if (user == null) {
+            throw new BaseException("个人版内置账号不存在：" + username);
+        }
+        LoginUser loginUser = new LoginUser(user);
+        String token = tokenUtil.createToken(loginUser);
+
+        SysLoginLog loginLog = new SysLoginLog(LoginStatus.SUCCESS, LoginWay.PC,
+                request.getRemoteAddr(), "个人版自动登录");
+        loginLog.setUsername(username);
+        loginLog.setCreateId(user.getId());
+        recordLoginInfo(loginLog);
+        log.info("个人版自动登录：{}", username);
         return token;
     }
 

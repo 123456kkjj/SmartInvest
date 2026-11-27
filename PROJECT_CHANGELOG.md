@@ -16,6 +16,28 @@
 | MinerU 云 API | https://mineru.net | 文档解析改为官方云 API，后端启动需注入 `MINERU_TOKEN`（不写代码/仓库）；本地不再需要 8000 端口容器 |
 | Milvus / Gotenberg | 19530 / 13000 | `D:\DevRoot\Tools\ai-stack` 下 `docker compose up -d`（Gotenberg 仍用于 HTML/扫描件转 PDF） |
 
+## 2026-11-27 P2 个人版后台自动登录（打开即用）
+
+**目标**：个人版无需输入账号密码，启动后自动用内置账号登录，实现「打开即用」。
+
+**后端**：
+- `AppProperties` 新增 `personalUsername`（`app.personal-username`，默认 `admin`）。
+- `ILoginService.personalAutoLogin` + `LoginServiceImpl` 实现：仅 `personal` 模式开放；授权为 `EXPIRED/INVALID` 时拒绝；按配置账号查出用户 → `new LoginUser(user)` → `tokenUtil.createToken`，并记录登录日志。
+- `SysLoginController` 新增 `POST /app/auto-login`（免认证）。
+- `SecurityConfig` 放行 `/app/auto-login`；`application.yml` 增加 `app.personal-username`。
+
+**前端**：
+- `router/guard.ts`：无 token 且为个人版时调用 `/app/auto-login`，成功 `setToken` 后重进路由；用 `autoLoginTried` 标记只尝试一次，避免失败死循环。
+
+**验证**：`mvn -q -DskipTests compile` 通过；`npx vue-cli-service build --dest dist-verify` 通过（0 error，临时目录已删）。
+
+**注意**：
+- 默认账号 `admin`；因个人版服务端守卫已拦截 `/manage/sys/**`，自动登录为管理员账号也不会开放后台管理。
+- 未激活时自动登录被后端拒绝，前端停留在激活页。
+- 企业版（非 personal）不触发自动登录，仍走正常登录。
+
+**回滚**：还原 `AppProperties`、`ILoginService`、`LoginServiceImpl`、`SysLoginController`、`SecurityConfig`、`application.yml`、`guard.ts` 对应改动。
+
 ## 2026-11-27 P1.7 厂商签发脚本（gen-keys / sign-license）
 
 **新增**（`wangdao/tools/`，纯英文批处理，避免 cmd 按 ANSI 解析中文破坏语法）：

@@ -9,12 +9,16 @@ import { setToken, setDefaultModel } from "@/utils/auth";
 import { getNearRoute, isNeedRedirect } from '@/utils';
 import { stopAllAgentTasks } from '@/agent/task'
 import { loadAppInfo, isPersonalMode, loadLicenseStatus } from '@/utils/env'
+import request from '@/utils/request'
 import { clearBidDraftOnExit } from '@/views/aiDoc/outline/components/service/draftStore'
 
 // 应用形态（个人版/企业版）：loadAppInfo 内部幂等，main.ts 启动时已优先拉取
 const syncAppMode = async () => {
     await loadAppInfo()
 }
+
+// 个人版自动登录只尝试一次，避免失败后死循环
+let autoLoginTried = false
 
 // 路由切换（含浏览器返回/前进）：放弃并停止进行中的智能体响应
 router.beforeEach((to, from, next) => {
@@ -74,6 +78,22 @@ router.beforeEach(async (to, from, next) => {
 
         next()
     } else {
+        // 个人版：无 token 时尝试后台自动登录（打开即用）
+        await syncAppMode()
+        if (isPersonalMode.value && !autoLoginTried) {
+            autoLoginTried = true
+            try {
+                const res: any = await request({ url: '/app/auto-login', method: 'post' })
+                const newToken = res?.data?.token
+                if (newToken) {
+                    setToken(newToken)
+                    next({ path: to.path, query: to.query, replace: true })
+                    return
+                }
+            } catch (e) {
+                // 未激活 / 内置账号不存在等：继续走登录或激活页
+            }
+        }
         const loginFree = ['/', '/login','/404', '/autoLogin', '/docEditorDebug'] // 免登录路径
         const isFreePath = loginFree.includes(to.path)
         if (isFreePath) {

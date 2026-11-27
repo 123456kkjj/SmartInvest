@@ -95,7 +95,7 @@ public class SecurityConfig {
                 // 无需权限访问
                 .antMatchers("/image/**", "/wx/**", "/minio/**", "/dict/items", "/sys-config/items", "/parser/callback").permitAll()
                 // 应用形态信息（个人版/企业版）、机器码与授权接口，前端登录前即可获取
-                .antMatchers("/app/info", "/app/machine-code", "/app/license/**").permitAll()
+                .antMatchers("/app/info", "/app/machine-code", "/app/license/**", "/app/auto-login").permitAll()
                 // 智能体网关(Dify 协议兼容层): 网关内部按 AppKey 鉴权, 不走 JWT
                 .antMatchers("/v1/**").permitAll()
                 // 长连接去除权限
