@@ -16,6 +16,32 @@
 | MinerU 云 API | https://mineru.net | 文档解析改为官方云 API，后端启动需注入 `MINERU_TOKEN`（不写代码/仓库）；本地不再需要 8000 端口容器 |
 | Milvus / Gotenberg | 19530 / 13000 | `D:\DevRoot\Tools\ai-stack` 下 `docker compose up -d`（Gotenberg 仍用于 HTML/扫描件转 PDF） |
 
+## 2026-11-27 P0 机器码采集 POC 完成（feature/single-machine-license）
+
+**目标**：验证 Windows 下能否稳定采集硬件指纹并生成机器码，为离线激活打地基。
+
+**新增**（包 `com.grgbanking.wangdao.base.license`）：
+- `MachineCodeService`：采集 5 个因子——`machineGuid`（注册表，最稳定）、`baseboard`、`cpu`、`disk`（系统盘 Index=0）、`mac`（Java 原生，过滤虚拟/回环/蓝牙网卡）；无效占位值（如 `To be filled by O.E.M.`）自动剔除。
+- `MachineCodeInfo`：返回机器码 + 因子明细 + 因子指纹（POC 调试用）。
+- `MachineCodeController`：`GET /app/machine-code`（登录前可访问）。
+- `base/security/config/SecurityConfig.java`：`/app/machine-code` 加入 permitAll。
+
+**算法**：
+- 因子指纹 = SHA-256(值) 前 16 位 hex。
+- 机器码 = 因子指纹排序拼接 → SHA-256 前 20 位 hex → 每 4 位分组（如 `DB73-DC2A-72E8-1EB6-A6C5`）。
+- 容错：`matches(savedHashes, 3)`——5 因子命中 ≥3 即认作同一台，防换网卡/虚拟机误锁。
+
+**验证**：
+- `mvn -q -Dtest=MachineCodeServiceTest test` 通过。
+- 本机（Windows 11）采集到 5 个因子，机器码 `DB73-DC2A-72E8-1EB6-A6C5`。
+- `mvn -q -DskipTests compile` 通过。
+
+**注意**：
+- POC 接口 `factors` 返回原始硬件序列号，仅本地调试；正式版只下发 `machineCode`。
+- 机器码与硬件相关，换机器会不同，需在目标机复测。
+
+**回滚**：删除 `base/license` 包（含 `MachineCodeServiceTest`），`SecurityConfig` 的 `/app/machine-code` 还原为仅 `/app/info`。
+
 ## 2026-11-27 单机版交付方案定稿 + 开发分支与数据策略
 
 **背景**：面向个人客户（一人一台、本地交付）的安装包 + 激活方案进入落地阶段；本轮只确定方案与仓库/数据策略，未写业务代码。
