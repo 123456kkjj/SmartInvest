@@ -11,6 +11,14 @@ export default [
         }
     },
     {
+        name: 'activate',
+        path: '/activate',
+        component: _import('license/Activate'),
+        meta: {
+            title: '软件激活',
+        }
+    },
+    {
         name: 'autoLogin',
         path: '/autoLogin',
         component:  _import('autoLogin/index'),

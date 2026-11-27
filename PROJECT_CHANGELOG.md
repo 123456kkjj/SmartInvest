@@ -16,6 +16,26 @@
 | MinerU 云 API | https://mineru.net | 文档解析改为官方云 API，后端启动需注入 `MINERU_TOKEN`（不写代码/仓库）；本地不再需要 8000 端口容器 |
 | Milvus / Gotenberg | 19530 / 13000 | `D:\DevRoot\Tools\ai-stack` 下 `docker compose up -d`（Gotenberg 仍用于 HTML/扫描件转 PDF） |
 
+## 2026-11-27 P1.6 前端激活页 + 授权拦截
+
+**新增**：
+- `views/license/Activate.vue`：显示机器码（可复制）、授权状态/试用剩余、激活码输入框；激活成功提示并跳登录。
+- `router/modules/whiteList.ts`：新增免登录路由 `/activate`。
+
+**改动**：
+- `utils/env.ts`：新增 `LicenseStatus` 类型、`getLicenseStatus`、`isLicenseBlocked`、`loadLicenseStatus`（幂等，`force` 用于激活后刷新）。
+- `router/guard.ts`：路由切换时若状态为 `EXPIRED/INVALID` 且目标非 `/activate`，统一跳激活页。
+- `utils/request.ts`：HTTP 403 + `code=4031` 时跳 `/activate`，不弹通用错误。
+- `main.ts`：启动并行拉取 `/app/info` 与 `/app/license/status`。
+
+**验证**：`npx vue-cli-service build --dest dist-verify` 通过（临时目录已删除）。`enabled=false` 时状态 `DISABLED`，不拦截。
+
+**注意**：
+- 激活成功后暂跳 `/login`，「打开即用/后台自动登录」留到 P2 实现。
+- 前端失败不锁定系统：`/app/license/status` 拉取失败时不跳激活页，避免后端异常导致不可用。
+
+**回滚**：删除 `views/license/Activate.vue`、白名单 `/activate` 路由；还原 `env.ts`（删除授权段）、`guard.ts` 的授权检查、`request.ts` 的 4031 分支、`main.ts` 的 `Promise.allSettled`。
+
 ## 2026-11-27 P1.5 未激活拦截器
 
 **目标**：授权过期/无效时拦住业务接口，只放行激活、登录、机器码与静态资源，形成后端闭环。

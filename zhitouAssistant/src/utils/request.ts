@@ -50,8 +50,13 @@ service.interceptors.response.use((res: AxiosResponse) => {
   },
   error => {
     //使用http的状态码
-    if(error.response.status == 401 ||
-      error.response.data.msg == '访问令牌不合法' ){
+    if(error.response.status == 403 && error.response.data && error.response.data.code == 4031){
+      // 软件未激活/授权过期：跳转激活页（不弹通用错误）
+      if(router.currentRoute.value.path !== '/activate'){
+        router.replace('/activate')
+      }
+    }else if(error.response.status == 401 ||
+      (error.response.data && error.response.data.msg == '访问令牌不合法') ){
       removeLoginInfo()
       router.replace('/login')
     }else if(error.response.status != 200){

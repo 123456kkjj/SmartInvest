@@ -18,7 +18,7 @@ import '@/assets/css/xinge.scss'
 import divDrag from '@/utils/divDrag'
 import Directives from "@/utils/directives"
 import divLeftDrag from "@/utils/divLeftDrag"
-import { loadAppInfo } from '@/utils/env'
+import { loadAppInfo, loadLicenseStatus } from '@/utils/env'
 // highlightjs
 import hljs from 'highlight.js';
 import 'animate.css';
@@ -57,6 +57,6 @@ app.use(divLeftDrag)
 app.use(vue3videoPlay)
 // 启动前先拉取应用形态（个人版/企业版），保证首屏与路由按服务端配置渲染；
 // 请求失败不阻塞启动，沿用本地缓存或默认企业版
-loadAppInfo().finally(() => {
+Promise.allSettled([loadAppInfo(), loadLicenseStatus()]).finally(() => {
   app.mount('#app')
 })

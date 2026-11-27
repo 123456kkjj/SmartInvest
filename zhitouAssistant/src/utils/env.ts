@@ -81,3 +81,41 @@ export const loadAppInfo = (): Promise<void> => {
 export const getWudaoKnowledgeUrl = computed(() => {
   return getPreferenceUrl("wudaoKnowledgeUrl");
 });
+
+// ==================== 离线授权（单机版） ====================
+export interface LicenseStatus {
+  enabled: boolean
+  state: string // DISABLED | TRIAL | ACTIVATED | EXPIRED | INVALID
+  machineCode: string
+  customer?: string
+  licenseId?: string
+  expireAt?: number | null
+  trialDaysLeft?: number | null
+  capabilities?: string[]
+  message?: string
+}
+// 当前授权状态（响应式，激活页/守卫共用）
+const licenseStatus = ref<LicenseStatus | null>(null)
+export const getLicenseStatus = () => licenseStatus.value
+// 是否被授权拦截（未激活/已过期）
+export const isLicenseBlocked = computed(() => {
+  const s = licenseStatus.value
+  return !!s && (s.state === 'EXPIRED' || s.state === 'INVALID')
+})
+// 从后端拉取授权状态（幂等；force=true 用于激活后刷新）
+let licenseStatusPromise: Promise<LicenseStatus | null> | null = null
+export const loadLicenseStatus = (force = false): Promise<LicenseStatus | null> => {
+  if (!force && licenseStatusPromise) return licenseStatusPromise
+  licenseStatusPromise = request({ url: '/app/license/status', method: 'get' })
+    .then((res: any) => {
+      const data: LicenseStatus | null = res?.data || null
+      licenseStatus.value = data
+      return data
+    })
+    .catch(() => {
+      // 拉取失败不锁定系统（避免网络/后端异常导致无法使用）
+      licenseStatus.value = null
+      return null
+    })
+  return licenseStatusPromise
+}

@@ -8,7 +8,7 @@ import { appLogin, oaLogin } from "@/views/login/api";
 import { setToken, setDefaultModel } from "@/utils/auth";
 import { getNearRoute, isNeedRedirect } from '@/utils';
 import { stopAllAgentTasks } from '@/agent/task'
-import { loadAppInfo, isPersonalMode } from '@/utils/env'
+import { loadAppInfo, isPersonalMode, loadLicenseStatus } from '@/utils/env'
 import { clearBidDraftOnExit } from '@/views/aiDoc/outline/components/service/draftStore'
 
 // 应用形态（个人版/企业版）：loadAppInfo 内部幂等，main.ts 启动时已优先拉取
@@ -25,6 +25,16 @@ router.beforeEach((to, from, next) => {
 router.beforeEach(async (to, from, next) => {  
     // 开启进度条
     NProgress.start()
+
+    // 授权检查（单机版）：未激活/已过期时，除激活页外统一跳激活页
+    if (to.path !== '/activate') {
+        const license = await loadLicenseStatus()
+        if (license && (license.state === 'EXPIRED' || license.state === 'INVALID')) {
+            NProgress.done()
+            next('/activate')
+            return
+        }
+    }
 
     // 当url用token登陆，则直接登陆（旧单点登陆逻辑，后续请在autoLogin处理）
     const token = to.query.token
