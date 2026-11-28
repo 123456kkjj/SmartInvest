@@ -8,7 +8,7 @@ on:
 
 jobs:
   build-macos:
-    runs-on: macos-13
+    runs-on: macos-15
     steps:
       - uses: actions/checkout@v4
 
@@ -58,7 +58,7 @@ jobs:
           chmod 644 "$PAYLOAD/config.env"
 
           # MinIO（单文件二进制，官方已从 dl.min.io 下架，改从 GitHub Releases 取）
-          curl -fsSL "https://github.com/minio/minio/releases/download/RELEASE.2025-09-07T16-13-09Z/minio.darwin-amd64.RELEASE.2025-09-07T16-13-09Z" -o "$PAYLOAD/minio/minio"
+          curl -fsSL "https://github.com/minio/minio/releases/download/RELEASE.2025-09-07T16-13-09Z/minio.darwin-arm64.RELEASE.2025-09-07T16-13-09Z" -o "$PAYLOAD/minio/minio"
           chmod +x "$PAYLOAD/minio/minio"
 
           # Redis：源码编译，避免依赖 Homebrew 动态库（客户机没有 brew）
@@ -68,10 +68,10 @@ jobs:
           cp /tmp/redis-7.2.5/src/redis-server "$PAYLOAD/redis/redis-server"
           chmod +x "$PAYLOAD/redis/redis-server"
 
-          # MySQL 8.0（自包含 tar.gz）
-          curl -fsSL "https://dev.mysql.com/get/Downloads/MySQL-8.0/mysql-8.0.35-macos13-x86_64.tar.gz" -o /tmp/mysql.tar.gz
+          # MySQL 8.0（自包含 tar.gz，arm64）
+          curl -fsSL "https://dev.mysql.com/get/Downloads/MySQL-8.0/mysql-8.0.36-macos14-arm64.tar.gz" -o /tmp/mysql.tar.gz
           tar -xzf /tmp/mysql.tar.gz -C /tmp
-          cp -R /tmp/mysql-8.0.35-macos13-x86_64/. "$PAYLOAD/mysql/"
+          cp -R /tmp/mysql-8.0.36-macos14-arm64/. "$PAYLOAD/mysql/"
           chmod +x "$PAYLOAD/mysql/bin/"* || true
 
           # 冒烟验证：确保所有二进制在 macOS 上可执行
