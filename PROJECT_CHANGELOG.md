@@ -693,3 +693,15 @@ java -jar target\wangdao-0.1-SNAPSHOT.jar --spring.profiles.active=dev --app.mod
   - 注意：Docker Desktop 需用 `explorer.exe` 启动或 `docker desktop start`，从自动化会话直接 Start-Process 启动会随命令结束被回收。
   - `docker compose up -d` 全量启动会因 quay.io 镜像 401 失败（etcd/milvus/milvus-minio），Milvus 相关功能暂不可用；MinerU/Gotenberg 已有本地镜像，可单独启动。
 - 后端启动时 MinIO(9000)、Milvus(19530) 连接失败告警同属上述原因，只影响文件存储与向量检索，不影响登录。业务 MinIO 本地启动脚本：`D:\DevRoot\Tools\MinIO\start-minio.bat`。
+
+## 2026-11-28 macOS 版打包：GitHub Actions 链路打通 + 内置组件修复
+
+- **根因（排队 8 小时）**：GitHub Actions 的 macos-13 / macos-14 runner 在 2026 年已退役，只剩 macos-15 / macos-26（arm64）；任务一直 queued 不是排队，而是没有匹配的机器。改用 macos-15 后 3 秒内分配。
+- **MinIO**：官方已归档开源版，dl.min.io 全部返回 410，改用 GitHub Releases：minio.darwin-arm64.RELEASE.2025-09-07T16-13-09Z。
+- **MySQL**：mysql-8.0.35/8.0.36-macos13-x86_64 不存在（404），改用 mysql-8.0.36-macos14-arm64.tar.gz。
+- **Redis**：不再拷 Homebrew 版（依赖 /opt/homebrew 动态库，客户机没有 brew 会启动失败），改为源码编译 make MALLOC=libc BUILD_TLS=no，只依赖 macOS 系统库。
+- **双击启动器**：新增 SmartInvest.app（启动服务 → 等待 8082 就绪 → 打开浏览器）；pkg 的 postinstall 做去隔离属性 + ad-hoc 签名。
+- **卸载**：新增 卸载 SmartInvest.command（停服务 + 删程序 + 删本地数据）。
+- **敏感信息抽离**：MINERU_TOKEN 从源码移除，构建时由仓库变量 ars.MINERU_TOKEN 注入 payload/config.env（644）；pplication-dev.yml 的 MySQL 默认密码置空。
+- **产物**：SmartInvest.pkg（arm64，Apple Silicon 原生；Intel Mac 需另出 x86_64 包）。
+- **回滚**：git revert 对应 commit；payload/、config.env、pkgroot/ 均已在 .gitignore。
