@@ -16,7 +16,7 @@ spring:
     # 数据源
     url: ${MYSQL_URL:jdbc:mysql://127.0.0.1:3306/aimodel_doc?useUnicode=true&characterEncoding=UTF-8&useJDBCCompliantTimezoneShift=true&useLegacyDatetimeCode=false&serverTimezone=GMT%2b8&useSSL=false&allowPublicKeyRetrieval=true} # 容器化部署专用
     username: ${MYSQL_USERNAME:root}
-    password: ${MYSQL_PASSWORD:970326Zyj}
+    password: ${MYSQL_PASSWORD:}
     driver-class-name: com.mysql.cj.jdbc.Driver
     type: com.alibaba.druid.pool.DruidDataSource
     druid:

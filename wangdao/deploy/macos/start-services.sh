@@ -4,20 +4,28 @@ set -e
 APP_DIR="$(cd "$(dirname "$0")" && pwd)"
 DATA="$HOME/Library/Application Support/SmartInvest"
 LOGS="$DATA/logs"
-mkdir -p "$DATA" "$LOGS"
+mkdir -p "$DATA" "$LOGS" "$DATA/redis" "$DATA/minio"
+
+# 可选：安装包内注入的运行配置（如 MINERU_TOKEN），不写入源码仓库
+if [ -f "$APP_DIR/config.env" ]; then
+  # shellcheck disable=SC1091
+  . "$APP_DIR/config.env"
+fi
 
 export APP_MODE=personal
 export LICENSE_ENABLED=true
 export LICENSE_TRIAL_DAYS=0
 export LICENSE_DATA_DIR="$DATA/license"
-export MINERU_TOKEN=sk-wx6sAG1aI5RfWXYvxl7uWBsmUIkUiw0k90hfOPgV6K9GQ33R
+export MINERU_TOKEN="${MINERU_TOKEN:-}"
 export MINIO_ROOT_USER=minio
 export MINIO_ROOT_PASSWORD=minio666
 
 "$APP_DIR/init-db.sh"
 
 if ! nc -z 127.0.0.1 6380; then
-  "$APP_DIR/redis/redis-server" "$APP_DIR/redis/redis.conf" --port 6380 --daemonize yes --logfile "$LOGS/redis.log"
+  "$APP_DIR/redis/redis-server" \
+    --port 6380 --bind 127.0.0.1 --requirepass 123456 \
+    --daemonize yes --logfile "$LOGS/redis.log" --dir "$DATA/redis"
 fi
 
 if ! nc -z 127.0.0.1 9100; then

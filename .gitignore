@@ -21,3 +21,10 @@ wangdao/db/seed-data/
 
 # 授权私钥（严禁入库）
 license-private.pem
+
+# macOS 构建中间产物（payload 含 token/二进制，禁止入库）
+wangdao/deploy/macos/payload/
+wangdao/deploy/macos/pkgroot/
+wangdao/deploy/macos/pkgscripts/
+wangdao/deploy/macos/config.env
+wangdao/deploy/macos/*.pkg

@@ -35,8 +35,10 @@ jobs:
           mvn -q -DskipTests package
 
       - name: Prepare payload
+        env:
+          MINERU_TOKEN: ${{ vars.MINERU_TOKEN }}
         run: |
-          set -e
+          set -euo pipefail
           MACOS_DIR=wangdao/deploy/macos
           PAYLOAD=$MACOS_DIR/payload
           rm -rf "$PAYLOAD"
@@ -47,22 +49,36 @@ jobs:
 
           cp wangdao/target/smartinvest-0.1-SNAPSHOT.jar "$PAYLOAD/app/smartinvest.jar"
           cp "$MACOS_DIR"/sql/*.sql "$PAYLOAD/sql/"
-          cp "$MACOS_DIR"/init-db.sh "$MACOS_DIR"/start-services.sh "$MACOS_DIR"/stop.sh "$MACOS_DIR"/SmartInvest.command "$PAYLOAD/"
-          chmod +x "$PAYLOAD"/*.sh "$PAYLOAD"/SmartInvest.command
+          cp "$MACOS_DIR"/init-db.sh "$MACOS_DIR"/start-services.sh "$MACOS_DIR"/stop.sh \
+             "$MACOS_DIR"/SmartInvest.command "$MACOS_DIR"/"卸载 SmartInvest.command" "$PAYLOAD/"
+          chmod +x "$PAYLOAD"/*.sh "$PAYLOAD"/*.command
 
+          # 安装包内注入运行配置（源码仓库不保存 token）
+          printf 'export MINERU_TOKEN=%s\n' "${MINERU_TOKEN:-}" > "$PAYLOAD/config.env"
+          chmod 600 "$PAYLOAD/config.env"
+
+          # MinIO（单文件二进制）
           curl -fsSL https://dl.min.io/server/minio/release/darwin-amd64/minio -o "$PAYLOAD/minio/minio"
           chmod +x "$PAYLOAD/minio/minio"
 
-          brew install redis
-          REDIS_PREFIX=$(brew --prefix redis)
-          cp "$REDIS_PREFIX"/bin/redis-server "$PAYLOAD/redis/"
-          cp "$REDIS_PREFIX"/etc/redis.conf "$PAYLOAD/redis/redis.conf" || true
+          # Redis：源码编译，避免依赖 Homebrew 动态库（客户机没有 brew）
+          curl -fsSL https://download.redis.io/releases/redis-7.2.5.tar.gz -o /tmp/redis.tar.gz
+          tar -xzf /tmp/redis.tar.gz -C /tmp
+          make -C /tmp/redis-7.2.5 -j4 MALLOC=libc BUILD_TLS=no
+          cp /tmp/redis-7.2.5/src/redis-server "$PAYLOAD/redis/redis-server"
           chmod +x "$PAYLOAD/redis/redis-server"
 
+          # MySQL 8.0（自包含 tar.gz）
           curl -fsSL "https://dev.mysql.com/get/Downloads/MySQL-8.0/mysql-8.0.36-macos13-x86_64.tar.gz" -o /tmp/mysql.tar.gz
           tar -xzf /tmp/mysql.tar.gz -C /tmp
           cp -R /tmp/mysql-8.0.36-macos13-x86_64/. "$PAYLOAD/mysql/"
           chmod +x "$PAYLOAD/mysql/bin/"* || true
+
+          # 冒烟验证：确保所有二进制在 macOS 上可执行
+          "$PAYLOAD/runtime/bin/java" -version
+          "$PAYLOAD/mysql/bin/mysqld" --version
+          "$PAYLOAD/redis/redis-server" --version
+          "$PAYLOAD/minio/minio" --version
 
       - name: Build pkg
         run: |
@@ -73,3 +89,4 @@ jobs:
         with:
           name: SmartInvest-macOS
           path: wangdao/deploy/macos/SmartInvest.pkg
+          if-no-files-found: error
