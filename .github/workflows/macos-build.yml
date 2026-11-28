@@ -55,7 +55,7 @@ jobs:
 
           # 安装包内注入运行配置（源码仓库不保存 token）
           printf 'export MINERU_TOKEN=%s\n' "${MINERU_TOKEN:-}" > "$PAYLOAD/config.env"
-          chmod 600 "$PAYLOAD/config.env"
+          chmod 644 "$PAYLOAD/config.env"
 
           # MinIO（单文件二进制）
           curl -fsSL https://dl.min.io/server/minio/release/darwin-amd64/minio -o "$PAYLOAD/minio/minio"

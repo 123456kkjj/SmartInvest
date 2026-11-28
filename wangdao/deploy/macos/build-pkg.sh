@@ -63,6 +63,7 @@ cat > "$SCRIPTS/postinstall" <<'POST'
 APP="/Applications/SmartInvest.app"
 /usr/bin/xattr -dr com.apple.quarantine "$APP" 2>/dev/null || true
 /usr/bin/codesign --force --deep --sign - "$APP" 2>/dev/null || true
+chmod 644 /Applications/SmartInvest/config.env 2>/dev/null || true
 exit 0
 POST
 chmod +x "$SCRIPTS/postinstall"
