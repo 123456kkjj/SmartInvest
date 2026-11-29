@@ -25,7 +25,8 @@ jobs:
         run: |
           set -e
           cd zhitouAssistant
-          npm ci
+          # package-lock.json is intentionally ignored in this repo; generate it on the runner.
+          npm install --no-audit --no-fund
           npx vue-cli-service build --mode personal
           cd ..
           rm -rf wangdao/src/main/resources/static
