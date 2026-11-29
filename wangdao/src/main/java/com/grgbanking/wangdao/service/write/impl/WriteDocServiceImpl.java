@@ -51,20 +51,33 @@ public class WriteDocServiceImpl
         Long userId = AuthenticationContextHolder.getUserId();
         Page<WriteDoc> page = new Page<>(request.getPageNo(), request.getPageSize());
 
-        return this.baseMapper.selectPage(page, Wrappers.<WriteDoc>lambdaQuery()
+        IPage<WriteDoc> result = this.baseMapper.selectPage(page, Wrappers.<WriteDoc>lambdaQuery()
                 .select(
                         WriteDoc::getId,
                         WriteDoc::getTitle,
                         WriteDoc::getWords,
                         WriteDoc::getSource,
                         WriteDoc::getCreateId,
-                        WriteDoc::getCreateTime
+                        WriteDoc::getCreateTime,
+                        WriteDoc::getContent,
+                        WriteDoc::getBidContent
                 )
                 .eq(WriteDoc::getCreateId, userId)
                 .eq(WriteDoc::getStatus, WriteDocStatusConstants.READY.getValue())
                 .like(StringUtils.isNotBlank(request.getTitle()), WriteDoc::getTitle, request.getTitle())
                 .orderByDesc(WriteDoc::getId)
         );
+        // “招标文件”列表统一按招标文件正文统计；没有正文时才回退到成稿 content。
+        // 历史上有些记录 words 来自 content、有些来自 bidContent，必须在返回时统一重算。
+        result.getRecords().forEach(doc -> {
+            String bidContent = doc.getBidContent();
+            String source = StringUtils.isNotBlank(bidContent) ? bidContent : doc.getContent();
+            doc.setWords(words(source));
+            // 列表不需要把大段正文返回给前端
+            doc.setContent(null);
+            doc.setBidContent(null);
+        });
+        return result;
     }
 
     public WriteDoc getNotNullById(Long id) {
@@ -165,9 +178,11 @@ public class WriteDocServiceImpl
         String bidContent = req.getBidContent();
         Long bidTemplateId = req.getBidTemplateId();
 
-        // 字数统计
+        // “招标文件”维度统一优先按 bidContent 统计，和列表展示保持一致；没有招标文件正文时回退到成稿 content。
         Long words = null;
-        if (StringUtils.isNotBlank(content)) {
+        if (StringUtils.isNotBlank(bidContent)) {
+            words = this.words(bidContent);
+        } else if (StringUtils.isNotBlank(content)) {
             words = this.words(content);
         }
 
@@ -188,8 +203,8 @@ public class WriteDocServiceImpl
         WriteDoc doc = new WriteDoc();
         doc.setTitle(req.getTitle());
         doc.setContent(req.getContent());
-        if(ObjectUtil.isNotNull(req.getContent())){
-            doc.setWords(Convert.toLong(req.getContent().length()));
+        if (ObjectUtil.isNotNull(req.getContent())) {
+            doc.setWords(this.words(req.getContent()));
         }
         doc.setSource(WriteDocSourceConstants.AI.getValue());
         doc.setStatus(WriteDocStatusConstants.READY.getValue());
@@ -198,25 +213,17 @@ public class WriteDocServiceImpl
     }
 
     public Long words(String text) {
-
-        String apiUrl = sysConfigMapper.getValueByCode(SysConfigEnum.AI_WRITE_WORDS_URL.getCode());
-
-        JSONObject request = new JSONObject();
-        request.put("text", text);
-
-        String requestBody = request.toJSONString();
-        Long totalWords = null;
-
-        try {
-            String requestId = UUID.randomUUID().toString();
-            String responseBody = HttpUtils.sendPost(requestId, apiUrl, requestBody);
-            JSONObject responseObj = JSON.parseObject(responseBody);
-            totalWords = responseObj.getLong("total");
-        } catch (Exception e) {
-            log.info("[写作文档 - 字数统计] 算法接口请求失败：{}", e.getMessage());
+        if (text == null || text.isEmpty()) {
+            return 0L;
         }
-
-        return totalWords;
+        // 列表列名是“字符数”：去掉 HTML 标签/实体后，统计非空白字符（中文、英文、数字、标点都算）。
+        // 不再按“英文单词”计数，避免同一份招标文件历史值和新值口径不一致。
+        String plain = text.replaceAll("<[^>]+>", " ")
+                .replace("&nbsp;", " ")
+                .replace("&lt;", "<")
+                .replace("&gt;", ">")
+                .replace("&amp;", "&");
+        return (long) plain.replaceAll("\\s+", "").length();
     }
 
     // 每月1号凌晨0点执行

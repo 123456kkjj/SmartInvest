@@ -1,7 +1,5 @@
 package com.grgbanking.wangdao.utils;
 
-import com.alibaba.druid.pool.ha.PropertiesUtils;
-
 import javax.crypto.Cipher;
 import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
@@ -318,7 +316,7 @@ public class COPRSAUtils {
 
     public static String encryptTempoBI(String loginName) throws Exception {
         // public.pem tempoBI提供的token登录的公钥文件
-        InputStream inputStream = PropertiesUtils.class.getResourceAsStream("/public.pem");
+        InputStream inputStream = COPRSAUtils.class.getResourceAsStream("/public.pem");
         SimpleDateFormat sdf=new SimpleDateFormat("yyyy-MM-dd");
         String source = sdf.format(new Date())+loginName;
         ObjectInputStream ois = new ObjectInputStream(inputStream);

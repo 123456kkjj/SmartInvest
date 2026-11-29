@@ -107,8 +107,9 @@ public class SecurityConfig {
                 // 除上面外的所有请求全部需要鉴权认证
                 .anyRequest().fullyAuthenticated()
                 .and()
-//                .headers().frameOptions().disable()
-//                .and()
+                // 本地文件预览允许同源 iframe（模板 PDF/图片原文件预览）
+                .headers().frameOptions().sameOrigin()
+                .and()
                 // // 添加JWT filter
                 .addFilterBefore(jwtAuthenticationTokenFilter, UsernamePasswordAuthenticationFilter.class)
                 // 添加Logout filter

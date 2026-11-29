@@ -39,4 +39,10 @@ public class MinioPropertiesConfig {
     @Value("${cloud.aws.s3.type}")
     private String type;
 
+    /**
+     * 本地存储根目录（为空时默认 %LOCALAPPDATA%/XingeSingle/files）
+     */
+    @Value("${cloud.aws.s3.localPath:}")
+    private String localPath;
+
 }

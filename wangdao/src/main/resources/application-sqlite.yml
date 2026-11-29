@@ -1,0 +1,16 @@
+spring:
+  datasource:
+    # SQLite 单文件数据库；DB_PATH 由启动脚本注入
+    url: jdbc:sqlite:${DB_PATH:./data/app.db}?busy_timeout=5000&journal_mode=WAL&synchronous=NORMAL
+    driver-class-name: org.sqlite.JDBC
+    type: com.zaxxer.hikari.HikariDataSource
+    hikari:
+      maximum-pool-size: 5
+      minimum-idle: 1
+      connection-timeout: 30000
+      connection-test-query: SELECT 1
+
+mybatis-plus:
+  db-type: SQLITE
+  # 注册 SqliteLocalDateTimeTypeHandler（兼容 TEXT 日期）
+  type-handlers-package: com.grgbanking.wangdao.base.db

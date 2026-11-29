@@ -9,8 +9,8 @@
         s.sentence_content,
         s.sentence_scene,
         s.leader_name,
-        GROUP_CONCAT(DISTINCT CONCAT(pc.classification_name, '-', c.classification_name) SEPARATOR ',') AS sentenceClassificationNames,
-        GROUP_CONCAT(DISTINCT CONCAT(c.id)) as sentenceClassificationIds,
+        GROUP_CONCAT(DISTINCT pc.classification_name || '-' || c.classification_name) AS sentenceClassificationNames,
+        GROUP_CONCAT(DISTINCT c.id) as sentenceClassificationIds,
         s.create_time,
         <if test="req.userId != null">
             f.create_time AS favorTime,
@@ -35,9 +35,9 @@
         <where>
             <if test="req.keyword != null and req.keyword != ''">
                 (
-                s.sentence_content LIKE CONCAT('%', #{req.keyword}, '%')
-                OR s.sentence_scene LIKE CONCAT('%', #{req.keyword}, '%')
-                OR s.leader_name LIKE CONCAT('%', #{req.keyword}, '%')
+                s.sentence_content LIKE '%' || #{req.keyword} || '%'
+                OR s.sentence_scene LIKE '%' || #{req.keyword} || '%'
+                OR s.leader_name LIKE '%' || #{req.keyword} || '%'
                 )
             </if>
 

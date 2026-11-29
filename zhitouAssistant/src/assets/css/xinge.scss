@@ -26,18 +26,7 @@ body {
 }
 
 /* 顶部品牌羽光线（固定在最上层） */
-#app::before {
-  content: "";
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: 3px;
-  z-index: 3000;
-  pointer-events: none;
-  background: linear-gradient(90deg, #00795C 0%, #00A97F 16%, #4BE3BF 34%, #E8C36A 58%, #C9A227 76%, #E2552B 100%);
-  opacity: .95;
-}
+/* 顶部装饰横线已移除 */
 
 /* ---------------- Element Plus ---------------- */
 .el-button {

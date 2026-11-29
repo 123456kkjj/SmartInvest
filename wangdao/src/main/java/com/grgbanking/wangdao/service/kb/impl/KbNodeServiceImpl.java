@@ -11,6 +11,7 @@ import com.alibaba.fastjson.JSONObject;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.google.common.collect.Maps;
+import com.grgbanking.wangdao.base.config.AppProperties;
 import com.grgbanking.wangdao.base.security.AuthenticationContextHolder;
 import com.grgbanking.wangdao.domain.model.KbNode;
 import com.grgbanking.wangdao.domain.param.enums.KbIndexStatusEnum;
@@ -26,10 +27,12 @@ import com.grgbanking.wangdao.domain.param.kb.KbRetrieveResp;
 import com.grgbanking.wangdao.mapper.KbNodeMapper;
 import com.grgbanking.wangdao.service.kb.DifyKnowledgeClient;
 import com.grgbanking.wangdao.service.kb.IKbNodeService;
+import com.grgbanking.wangdao.service.kb.KbLocalIndexService;
 import com.grgbanking.wangdao.service.system.ISysFileInfoService;
 import lombok.SneakyThrows;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.compress.utils.Lists;
+import org.springframework.http.ResponseEntity;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -71,9 +74,15 @@ public class KbNodeServiceImpl extends ServiceImpl<KbNodeMapper, KbNode> impleme
     private ISysFileInfoService fileInfoService;
     @Resource
     private DifyKnowledgeClient difyClient;
+    @Resource
+    private AppProperties appProperties;
+    @Resource
+    private KbLocalIndexService localIndexService;
 
     @Override
     public List<KbNodeResp> getList(KbNodeListReq req) {
+        // 个人版没有 Dify/Milvus：上传文件已落本地，历史等待/失败状态直接恢复为“已完成”，供本地预览。
+        this.normalizePersonalLocalStatuses();
         Long userId = AuthenticationContextHolder.getUserId();
         if (ObjectUtil.equal(ROOT, req.getParentId()) && StrUtil.isNotBlank(req.getFileName())) {
             req.setParentId(null);
@@ -120,6 +129,10 @@ public class KbNodeServiceImpl extends ServiceImpl<KbNodeMapper, KbNode> impleme
     @SneakyThrows
     @Transactional(rollbackFor = Exception.class)
     public void upload(KbFileUploadReq req) {
+        if (isPersonalMode()) {
+            Assert.isTrue(localIndexService.isEmbeddingConfigured(),
+                    "请先在“模型设置 → Embedding 模型”中启用 Embedding 配置，否则知识库上传后无法检索");
+        }
         Long folderId = req.getFolderId();
         Long userId = AuthenticationContextHolder.getUserId();
         String parentPath = "";
@@ -186,6 +199,9 @@ public class KbNodeServiceImpl extends ServiceImpl<KbNodeMapper, KbNode> impleme
         List<KbNode> files = this.list(Wrappers.<KbNode>lambdaQuery()
                 .in(KbNode::getId, allIds)
                 .eq(KbNode::getNodeType, NODE_TYPE_FILE));
+        if (isPersonalMode() && CollectionUtil.isNotEmpty(files)) {
+            localIndexService.deleteByNodeIds(files.stream().map(KbNode::getId).collect(Collectors.toList()));
+        }
         for (KbNode fileNode : files) {
             if (StrUtil.isNotBlank(fileNode.getDatasetId()) && StrUtil.isNotBlank(fileNode.getDifyDocId())) {
                 try {
@@ -229,6 +245,31 @@ public class KbNodeServiceImpl extends ServiceImpl<KbNodeMapper, KbNode> impleme
                     .eq(KbNode::getNodeType, NODE_TYPE_FILE)
                     .and(wrapper -> folderPaths.forEach(path -> wrapper.or().likeRight(KbNode::getPath, path))));
             folderFiles.forEach(node -> fileMap.put(node.getId(), node));
+        }
+
+        if (isPersonalMode()) {
+            // 个人版：只使用本地向量索引，不再依赖 Dify/Milvus
+            List<Long> localNodeIds = fileMap.values().stream()
+                    .filter(node -> KbIndexStatusEnum.COMPLETED.equalsValue(node.getIndexStatus()))
+                    .map(KbNode::getId)
+                    .collect(Collectors.toList());
+            Assert.notEmpty(localNodeIds, "所选节点下无已完成索引的文件，暂时无法用于文章生成");
+            int topK = Objects.isNull(req.getTopK()) ? 5 : Math.max(1, req.getTopK());
+            List<KbLocalIndexService.SearchHit> hits = localIndexService.search(localNodeIds, req.getQuery(), topK);
+            Assert.notEmpty(hits, "所选文件没有可检索的本地索引，请重新上传或重新建立索引");
+            KbRetrieveResp localResult = new KbRetrieveResp();
+            List<KbRetrieveResp.KbRetrieveRecord> localRecords = new ArrayList<>(hits.size());
+            for (KbLocalIndexService.SearchHit hit : hits) {
+                KbRetrieveResp.KbRetrieveRecord item = new KbRetrieveResp.KbRetrieveRecord();
+                item.setContent(hit.getContent());
+                item.setScore(hit.getScore());
+                item.setNodeId(hit.getNodeId());
+                item.setFileId(hit.getFileId());
+                item.setFileName(hit.getFileName());
+                localRecords.add(item);
+            }
+            localResult.setRecords(localRecords);
+            return localResult;
         }
 
         // 仅已完成索引的文件参与检索
@@ -305,13 +346,58 @@ public class KbNodeServiceImpl extends ServiceImpl<KbNodeMapper, KbNode> impleme
         KbNode node = this.getById(id);
         Assert.notNull(node, "节点不存在");
         Assert.isTrue(NODE_TYPE_FILE.equals(node.getNodeType()), "文件夹不支持预览");
-        Assert.isTrue(KbIndexStatusEnum.COMPLETED.equalsValue(node.getIndexStatus()), "文件未完成解析，无法查看");
+        Assert.notNull(node.getFileId(), "文件记录不存在");
+        // 个人版本地文件即使索引失败也允许预览原文件；企业版仍要求 Dify 解析完成
+        if (!isPersonalMode()) {
+            Assert.isTrue(KbIndexStatusEnum.COMPLETED.equalsValue(node.getIndexStatus()), "文件未完成解析，无法查看");
+        }
         return fileInfoService.getFileById(node.getFileId());
+    }
+
+    @Override
+    public int reindexLocal() {
+        Assert.isTrue(isPersonalMode(), "企业版知识库由 Dify 建立索引，无需执行本地重建");
+        Assert.isTrue(localIndexService.isEmbeddingConfigured(),
+                "请先在“模型设置 → Embedding 模型”中启用 Embedding 配置");
+        List<KbNode> files = this.list(Wrappers.<KbNode>lambdaQuery()
+                .eq(KbNode::getNodeType, NODE_TYPE_FILE)
+                .isNotNull(KbNode::getFileId));
+        int submitted = 0;
+        for (KbNode node : files) {
+            try {
+                ResponseEntity<byte[]> response = fileInfoService.getFileByteArrayById(node.getFileId());
+                byte[] content = response == null ? null : response.getBody();
+                Assert.notNull(content, "读取文件内容失败");
+                this.update(Wrappers.<KbNode>lambdaUpdate()
+                        .eq(KbNode::getId, node.getId())
+                        .set(KbNode::getIndexStatus, KbIndexStatusEnum.PARSING.getStatus())
+                        .set(KbNode::getCompletedSegments, 0)
+                        .set(KbNode::getTotalSegments, 0)
+                        .set(KbNode::getErrorMsg, null)
+                        .set(KbNode::getUpdateTime, LocalDateTime.now()));
+                this.indexLocalAsync(node.getId(), node.getFileId(), node.getNodeName(), content);
+                submitted++;
+            } catch (Exception e) {
+                log.error("[知识库] 提交本地重建索引失败，nodeId={}", node.getId(), e);
+                this.update(Wrappers.<KbNode>lambdaUpdate()
+                        .eq(KbNode::getId, node.getId())
+                        .set(KbNode::getIndexStatus, KbIndexStatusEnum.FAILED.getStatus())
+                        .set(KbNode::getCompletedSegments, 0)
+                        .set(KbNode::getTotalSegments, 0)
+                        .set(KbNode::getErrorMsg, StrUtil.sub(e.getMessage(), 0, 900))
+                        .set(KbNode::getUpdateTime, LocalDateTime.now()));
+            }
+        }
+        return submitted;
     }
 
     @Override
     @Scheduled(fixedRate = 15000)
     public void syncIndexStatus() {
+        if (appProperties != null && appProperties.personalMode()) {
+            this.normalizePersonalLocalStatuses();
+            return;
+        }
         List<KbNode> list = this.list(Wrappers.<KbNode>lambdaQuery()
                 .in(KbNode::getIndexStatus, KbIndexStatusEnum.WAITING.getStatus(), KbIndexStatusEnum.PARSING.getStatus())
                 .isNotNull(KbNode::getDifyBatch));
@@ -446,16 +532,113 @@ public class KbNodeServiceImpl extends ServiceImpl<KbNodeMapper, KbNode> impleme
         node.setFileId(fileUploadResult.getId());
         node.setNodeSize((long) content.length);
         node.setPath(filePath);
-        node.setIndexStatus(KbIndexStatusEnum.WAITING.getStatus());
+        boolean localMode = isPersonalMode();
+        // 个人版：文件落本地后必须完成本地向量索引，才能被文章生成检索使用。
+        node.setIndexStatus(localMode ? KbIndexStatusEnum.PARSING.getStatus() : KbIndexStatusEnum.WAITING.getStatus());
         node.setCompletedSegments(0);
         node.setTotalSegments(0);
+        node.setErrorMsg(null);
         this.save(node);
         this.update(Wrappers.<KbNode>lambdaUpdate()
                 .eq(KbNode::getId, node.getId())
                 .set(KbNode::getParentFolderIds, this.buildParentFolderIds(parent, node.getId())));
 
-        // 推送Dify时使用带唯一后缀的文件名，避免Dify因同名而复用文档ID
-        this.pushToDifyAsync(node.getId(), this.buildDifyFileName(node.getId(), oriFileName), content);
+        if (localMode) {
+            this.indexLocalAsync(node.getId(), fileUploadResult.getId(), oriFileName, content);
+        } else {
+            // 推送Dify时使用带唯一后缀的文件名，避免Dify因同名而复用文档ID
+            this.pushToDifyAsync(node.getId(), this.buildDifyFileName(node.getId(), oriFileName), content);
+        }
+    }
+
+    /**
+     * 个人版异步建立本地向量索引；索引完成前状态保持“解析中”。
+     */
+    private void indexLocalAsync(Long nodeId, Long fileId, String fileName, byte[] content) {
+        ThreadUtil.execAsync(() -> {
+            try {
+                int total = localIndexService.index(nodeId, fileId, fileName, content);
+                this.update(Wrappers.<KbNode>lambdaUpdate()
+                        .eq(KbNode::getId, nodeId)
+                        .set(KbNode::getIndexStatus, KbIndexStatusEnum.COMPLETED.getStatus())
+                        .set(KbNode::getCompletedSegments, total)
+                        .set(KbNode::getTotalSegments, total)
+                        .set(KbNode::getErrorMsg, null)
+                        .set(KbNode::getUpdateTime, LocalDateTime.now()));
+                log.info("[知识库] 本地索引完成，nodeId={}，分段数={}", nodeId, total);
+            } catch (Exception e) {
+                log.error("[知识库] 本地索引失败，nodeId={}", nodeId, e);
+                try {
+                    localIndexService.deleteByNodeIds(List.of(nodeId));
+                } catch (Exception ignored) {
+                    // ignore
+                }
+                this.update(Wrappers.<KbNode>lambdaUpdate()
+                        .eq(KbNode::getId, nodeId)
+                        .set(KbNode::getIndexStatus, KbIndexStatusEnum.FAILED.getStatus())
+                        .set(KbNode::getCompletedSegments, 0)
+                        .set(KbNode::getTotalSegments, 0)
+                        .set(KbNode::getErrorMsg, StrUtil.sub(e.getMessage(), 0, 900))
+                        .set(KbNode::getUpdateTime, LocalDateTime.now()));
+            }
+        });
+    }
+
+    private volatile boolean personalLocalStatusNormalized = false;
+
+    /**
+     * 个人版没有 Dify/Milvus。启动后按本地向量索引的实际状态校准文件状态：
+     * 有分段的文件才算“已完成”；没有分段的旧文件标记“未索引”，不能用于文章生成。
+     */
+    private void normalizePersonalLocalStatuses() {
+        if (personalLocalStatusNormalized || !isPersonalMode()) {
+            return;
+        }
+        personalLocalStatusNormalized = true;
+        try {
+            List<KbNode> files = this.list(Wrappers.<KbNode>lambdaQuery()
+                    .eq(KbNode::getNodeType, NODE_TYPE_FILE));
+            LocalDateTime now = LocalDateTime.now();
+            int indexed = 0;
+            int unindexed = 0;
+            for (KbNode node : files) {
+                int segments = localIndexService.chunkCount(node.getId());
+                if (segments > 0) {
+                    this.update(Wrappers.<KbNode>lambdaUpdate()
+                            .eq(KbNode::getId, node.getId())
+                            .set(KbNode::getIndexStatus, KbIndexStatusEnum.COMPLETED.getStatus())
+                            .set(KbNode::getCompletedSegments, segments)
+                            .set(KbNode::getTotalSegments, segments)
+                            .set(KbNode::getErrorMsg, null)
+                            .set(KbNode::getDatasetId, null)
+                            .set(KbNode::getDifyDocId, null)
+                            .set(KbNode::getDifyBatch, null));
+                    indexed++;
+                    continue;
+                }
+                boolean recentIndexing = (KbIndexStatusEnum.PARSING.equalsValue(node.getIndexStatus())
+                        || KbIndexStatusEnum.WAITING.equalsValue(node.getIndexStatus()))
+                        && node.getCreateTime() != null
+                        && Duration.between(node.getCreateTime(), now).toMinutes() < 30;
+                if (recentIndexing) {
+                    continue;
+                }
+                this.update(Wrappers.<KbNode>lambdaUpdate()
+                        .eq(KbNode::getId, node.getId())
+                        .set(KbNode::getIndexStatus, KbIndexStatusEnum.UNINDEXED.getStatus())
+                        .set(KbNode::getCompletedSegments, 0)
+                        .set(KbNode::getTotalSegments, 0)
+                        .set(KbNode::getErrorMsg, null)
+                        .set(KbNode::getDatasetId, null)
+                        .set(KbNode::getDifyDocId, null)
+                        .set(KbNode::getDifyBatch, null));
+                unindexed++;
+            }
+            log.info("[知识库] 个人版本地索引状态校准完成：已索引 {} 个，未索引 {} 个", indexed, unindexed);
+        } catch (Exception e) {
+            personalLocalStatusNormalized = false;
+            log.warn("[知识库] 校准个人版本地索引状态失败：{}", e.getMessage());
+        }
     }
 
     /**
@@ -548,6 +731,10 @@ public class KbNodeServiceImpl extends ServiceImpl<KbNodeMapper, KbNode> impleme
                     value.setCompletedCount(stats.getCompletedCount());
                     value.setNodeSize(stats.getTotalSize());
                 });
+    }
+
+    private boolean isPersonalMode() {
+        return appProperties != null && appProperties.personalMode();
     }
 
     private String buildParentFolderIds(KbNode parent, Long id) {

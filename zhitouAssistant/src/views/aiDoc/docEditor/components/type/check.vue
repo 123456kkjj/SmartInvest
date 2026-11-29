@@ -278,7 +278,8 @@ function onSubmit() {
         typeList.value.map((item, index) => {
             if (params.type_list.indexOf(index) > -1) {
                 params.check_list.push({
-                    keyword_list: item.keyword_list,
+                    // 后端存的是逗号分隔的 keywords 字符串，这里兼容转成数组
+                    keyword_list: item.keyword_list || (item.keywords ? String(item.keywords).split(',') : []),
                     name: item.name,
                     type: item.type,
                 })

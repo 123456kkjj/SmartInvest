@@ -177,8 +177,10 @@ export default defineComponent({
 .el-dialog.g-download-dialog {
     border-radius: 12px;
     overflow: hidden;
-    background: url('~@/assets/images/dialog_bg.png') no-repeat right bottom / 180px auto,
-        linear-gradient(180deg, #E8F3FF 0%, #F7FBFF 100%);
+    background:
+        linear-gradient(180deg, rgba(255, 255, 255, .55), rgba(255, 255, 255, .72)),
+        url('~@/assets/img/brand/xinge-pigeon.svg') no-repeat right -10px bottom -14px / 170px auto,
+        linear-gradient(180deg, #F1FBF7 0%, #FBFEFC 100%);
 
     .el-dialog__header {
         padding: 16px 20px 12px;

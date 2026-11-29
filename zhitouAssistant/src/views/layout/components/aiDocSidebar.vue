@@ -9,7 +9,7 @@
                 </div>
             </div>
         </div>
-        <div class="brand-tag" v-if="!isNoBrandEnv">让每一份标书，使命必达</div>
+        <div class="brand-tag" v-if="!isNoBrandEnv">信鸽标书，使命必达</div>
         <div class="sidebar">
             <el-menu
                 class="menu"
@@ -38,7 +38,7 @@ import { defineComponent, computed ,ref,watch, reactive, toRefs,onMounted} from 
 import { useRoute, useRouter } from "vue-router";
 import { getToken } from '@/utils/auth'
 import { withoutHiddenMenu } from '@/utils/index'
-import { isNoBrandEnv } from '@/utils/env'
+import { isNoBrandEnv, isPersonalMode } from '@/utils/env'
 import store from '@/store'
 import getThemeConfig from '@/theme/index'
 
@@ -136,6 +136,19 @@ export default defineComponent({
             }
 
             // 隐藏菜单不展示
+            // 个人版：把「模型配置」放进左侧主导航
+            if (isAIDoc && isPersonalMode.value) {
+                menu.push({
+                    id: 'settingsGroup',
+                    name: '设置',
+                    type: 1,
+                    visible: 1,
+                    children: [
+                        { id: 'modelConfig', name: '模型配置', url: '/personal/modelConfig', icon: 'Setting', visible: 1 },
+                    ],
+                })
+            }
+
             menu = withoutHiddenMenu(menu)
             if (isAIDoc) {
                 setAiDocMenuIcon(menu)

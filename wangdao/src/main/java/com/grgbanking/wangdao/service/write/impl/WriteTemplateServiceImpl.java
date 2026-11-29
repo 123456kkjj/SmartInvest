@@ -109,13 +109,15 @@ public class WriteTemplateServiceImpl extends ServiceImpl<WriteTemplateMapper, W
         }
         writeTemplate.setTemplateContent(content);
         this.save(writeTemplate);
-        for (Long subClassificationId : req.getSubClassificationId()){
-            TemplateClassificationRel rel = new TemplateClassificationRel();
-            rel.setTemplateId(writeTemplate.getId());
-            rel.setSubClassificationId(subClassificationId);
-            relList.add(rel);
+        if (CollectionUtil.isNotEmpty(req.getSubClassificationId())) {
+            for (Long subClassificationId : req.getSubClassificationId()) {
+                TemplateClassificationRel rel = new TemplateClassificationRel();
+                rel.setTemplateId(writeTemplate.getId());
+                rel.setSubClassificationId(subClassificationId);
+                relList.add(rel);
+            }
+            relService.saveBatch(relList);
         }
-        relService.saveBatch(relList);
         //  素材模板解析
         String apiUrl = sysConfigMapper.getValueByCode(SysConfigEnum.AI_WRITE_TEMPLATE_PARSING_URL.getCode());
         String htmlContent = writeTemplate.getTemplateContent();
@@ -159,13 +161,15 @@ public class WriteTemplateServiceImpl extends ServiceImpl<WriteTemplateMapper, W
         // 修改关联表
         relService.deleteByTemplateId(template.getId());
         List<TemplateClassificationRel> relList = CollectionUtil.newArrayList();
-        for (Long subClassificationId : req.getSubClassificationId()) {
-            TemplateClassificationRel rel = new TemplateClassificationRel();
-            rel.setTemplateId(template.getId());
-            rel.setSubClassificationId(subClassificationId);
-            relList.add(rel);
+        if (CollectionUtil.isNotEmpty(req.getSubClassificationId())) {
+            for (Long subClassificationId : req.getSubClassificationId()) {
+                TemplateClassificationRel rel = new TemplateClassificationRel();
+                rel.setTemplateId(template.getId());
+                rel.setSubClassificationId(subClassificationId);
+                relList.add(rel);
+            }
+            relService.saveBatch(relList);
         }
-        relService.saveBatch(relList);
         if(StrUtil.isNotEmpty(req.getTemplateName())){
             template.setTemplateName(req.getTemplateName());
         }
@@ -175,7 +179,7 @@ public class WriteTemplateServiceImpl extends ServiceImpl<WriteTemplateMapper, W
         template.setTemplateParseContent(req.getTemplateParseContent());
         template.setTemplateContent(content);
         this.updateById(template);
-        if(!req.getFileId().equals(template.getFileId())){
+        if(req.getFileId() != null && !req.getFileId().equals(template.getFileId())){
             String apiUrl = sysConfigMapper.getValueByCode(SysConfigEnum.AI_WRITE_TEMPLATE_PARSING_URL.getCode());
             parseTemplateContentAsync(template, content, apiUrl);
         }
@@ -243,6 +247,9 @@ public class WriteTemplateServiceImpl extends ServiceImpl<WriteTemplateMapper, W
 
 
     private void checkParams(WriteTemplateAddRequest req) {
+        if (CollectionUtil.isEmpty(req.getSubClassificationId())) {
+            return;
+        }
         // 合规检查
         List<WriteClassification> classificationsList = classificationService.getClassificationByIdsAndType(CollectionUtil.newArrayList(req.getSubClassificationId()), WriteBizConstants.TYPE_TEMPLATE);
         Assert.isTrue(CollectionUtil.isNotEmpty(classificationsList), "分类不存在");

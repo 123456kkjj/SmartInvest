@@ -21,9 +21,9 @@ spring:
     type: com.alibaba.druid.pool.DruidDataSource
     druid:
       # 初始连接数
-      initialSize: 5
+      initialSize: 2
       # 最小连接池数量
-      minIdle: 10
+      minIdle: 2
       # 最大连接池数量
       maxActive: 20
       # 配置获取连接等待超时的时间
@@ -112,6 +112,8 @@ cloud:
       type: ${AWS_S3_TYPE:MINIO}
       endpoint: ${AWS_S3_ENDPOINT:http://127.0.0.1:9000}
       bucketName: ${AWS_S3_BUCKETNAME:wangdao-web}
+      # 本地文件存储根目录（为空则默认 %LOCALAPPDATA%/XingeSingle/files）
+      localPath: ${FILE_STORAGE_DIR:}
 
 wx:
   #微信小程序的appid（小程序功能未启用，默认置空）

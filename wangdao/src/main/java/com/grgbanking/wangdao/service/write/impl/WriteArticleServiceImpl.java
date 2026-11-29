@@ -85,8 +85,15 @@ public class WriteArticleServiceImpl extends ServiceImpl<WriteArticleMapper, Wri
     public static final String ARTICLE_COLLECTION_NAME = "write_article_collection";
 
 
+    @org.springframework.beans.factory.annotation.Value("${milvus.enabled:true}")
+    private boolean milvusEnabled;
+
     @PostConstruct
     public void initCollection() {
+        if (!milvusEnabled) {
+            log.info("[Milvus] disabled, skip article collection init");
+            return;
+        }
         // 1.检查 collection是否存在，不存在则创建
         try {
             boolean hasCollection = milvusService.hasCollection(ARTICLE_COLLECTION_NAME);

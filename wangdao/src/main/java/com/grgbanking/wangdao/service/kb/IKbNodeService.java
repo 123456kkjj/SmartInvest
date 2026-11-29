@@ -51,6 +51,11 @@ public interface IKbNodeService extends IService<KbNode> {
     GetFileInfoDetailResponse preview(Long id);
 
     /**
+     * 个人版：重新建立本地向量索引，返回提交的文件数
+     */
+    int reindexLocal();
+
+    /**
      * 同步Dify索引状态
      */
     void syncIndexStatus();

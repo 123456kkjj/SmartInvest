@@ -8,6 +8,10 @@
  */
 const { defineConfig } = require("@vue/cli-service");
 const path = require("path");
+const webpack = require("webpack");
+
+// 个人版构建（--mode personal）：把企业路由模块替换为空桩，避免企业页面/图片被打包
+const isPersonalEdition = process.env.VUE_APP_EDITION === "personal";
 
 module.exports = defineConfig({
   transpileDependencies: true,
@@ -20,6 +24,16 @@ module.exports = defineConfig({
         "vue3-pdf": path.resolve(__dirname, "src/utils/vue3-pdf-patch.ts"),
       },
     },
+  },
+  chainWebpack: (config) => {
+    if (isPersonalEdition) {
+      config.plugin("personal-router-stubs").use(webpack.NormalModuleReplacementPlugin, [
+        /modules[\\/](system|wangdao)$/,
+        (resource) => {
+          resource.request = resource.request.replace(/(system|wangdao)$/, "$1.personal");
+        },
+      ]);
+    }
   },
   devServer: {
     port: 8010,

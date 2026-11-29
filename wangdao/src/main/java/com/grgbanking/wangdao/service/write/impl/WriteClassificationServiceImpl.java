@@ -179,6 +179,10 @@ public class WriteClassificationServiceImpl extends ServiceImpl<WriteClassificat
         }
         List<Tree<Long>> res = TreeUtil.build(nodeList, WriteBizConstants.ROOT);
         List<Tree<Long>> filterRes = CollectionUtil.newArrayList();
+        // 空表时 Hutool TreeUtil.build 会返回 null，直接返回空列表避免 NPE
+        if (res == null) {
+            return filterRes;
+        }
         for (Tree<Long> tree : res) {
             if(CollectionUtil.isNotEmpty(tree.getChildren())){
                 filterRes.add(tree);

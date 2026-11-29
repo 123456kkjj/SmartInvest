@@ -33,6 +33,10 @@ public class MilvusConfig {
 
     @Bean
     public MilvusClientV2  milvusClient(MilvusProperties properties) {
+        if (!properties.isEnabled()) {
+            log.info("[Milvus] 已禁用（milvus.enabled=false），跳过连接");
+            return null;
+        }
         ConnectConfig.ConnectConfigBuilder configer = ConnectConfig.builder()
                 .uri(properties.getUri());
         if(StrUtil.isNotEmpty(properties.getUsername()) && StrUtil.isNotEmpty(properties.getPassword())){

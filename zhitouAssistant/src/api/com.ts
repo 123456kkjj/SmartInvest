@@ -274,9 +274,11 @@ export function throwError(data: any, operation = 'PC异常') {
     status: 0,
     username: localStorage.getItem('username'),
   }
+  // 使用相对路径，避免个人版静态页面部署在 /api/ 下时被解析成根路径 /viewLog。
+  // 错误上报本身失败时不能再抛未处理 Promise，否则会触发全局 onunhandledrejection 递归上报。
   return request({
-    url: `/viewLog`,
+    url: 'viewLog',
     method: 'POST',
     data: params
-  })
+  }).catch(() => {})
 }

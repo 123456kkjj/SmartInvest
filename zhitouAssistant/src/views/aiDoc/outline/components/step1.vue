@@ -10,12 +10,12 @@
                         <div class="hero-shell">
                             <div class="hero-left">
                                 <div class="eyebrow">TENDER&nbsp;DOSSIER&nbsp;/&nbsp;招标文件</div>
-                                <div class="title">将招标文件<em>拖拽</em>到此处<br>或点击上传</div>
+                                <div class="title">将招标文件<em>拖拽</em>到此处<br>或选择文件</div>
                                 <div class="sub">支持 PDF、Word、Excel、PPT、图片、TXT 格式，单个文件不超过 100MB</div>
                                 <div class="hero-actions">
                                     <div class="select-btn">
                                         <el-icon class="btn-icon"><UploadFilled /></el-icon>
-                                        <span>选择文件上传</span>
+                                        <span>选择文件</span>
                                     </div>
                                     <span class="hero-note">信鸽将为你完成 <b>解析 · 抽取 · 成稿</b></span>
                                 </div>
@@ -79,13 +79,6 @@
                                 </div>
                             </div>
                         </div>
-                        <div class="hero-foot">
-                            <span class="foot-label">投递须知</span>
-                            <span class="foot-item">支持 PDF / DOC / DOCX / XLS / XLSX / PPT / PPTX / 图片 / TXT</span>
-                            <span class="foot-item">单文件不超过 100MB</span>
-                            <span class="foot-item">支持多文件投递</span>
-                            <span class="foot-sign">信鸽已就位&nbsp;·&nbsp;使命必达</span>
-                        </div>
                         </div>
                     </template>
                 </g-btn-upload>
@@ -95,7 +88,7 @@
                 <g-analysis-files :action="page.analysisUrl"  showFileCard accept=".pdf, .doc, .docx, .ppt, .pptx, .xls, .xlsx, .png, .jpg, .jpeg, .bmp, .webp, .gif, .txt, .md" v-model:isUploading="page.isUploadingFile" v-model:data="page.fileList" :useAxiosWithHeaders="true" :apiKey="DifyBidApiKey" ></g-analysis-files>
             </div>
         </div>
-        <div class="footer">
+        <div class="footer" v-if="page.fileList && page.fileList.length">
             <el-tooltip effect="dark" content="存在正在上传或解析失败文件，请等待或删除后操作" placement="top" :disabled="isSendable">
                 <el-button class="next-btn" type="primary" :disabled="!isSendable" @click="nextStep" :loading="page.loading">
                     <span>下一步</span>
@@ -983,16 +976,7 @@ export default defineComponent({
     box-shadow: 0 34px 60px -46px rgba(7, 86, 66, .55), inset 0 0 0 1px rgba(201, 162, 39, .08);
     overflow: hidden;
     position: relative;
-    &::before {
-        content: "";
-        position: absolute;
-        left: 0;
-        right: 0;
-        top: 0;
-        height: 4px;
-        z-index: 4;
-        background: linear-gradient(90deg, #00795C 0%, #00A97F 18%, #4BE3BF 36%, #E8C36A 58%, #C9A227 76%, #E2552B 100%);
-    }
+    /* 顶部装饰横线已移除 */
     &::after {
         content: "";
         position: absolute;
@@ -1534,5 +1518,39 @@ export default defineComponent({
 .footer {
     flex-shrink: 0;
     margin: 18px 0 0;
+}
+
+/* footer action: sticky bottom-right, only shown after a file is added */
+.footer {
+  position: sticky;
+  bottom: 0;
+  z-index: 6;
+  display: flex;
+  justify-content: flex-end !important;
+  align-items: center;
+  margin: 0 !important;
+  padding: 14px 24px 8px;
+  background: linear-gradient(180deg, rgba(255,255,255,0) 0%, #FFFFFF 38%);
+}
+.footer .next-btn {
+  margin-left: auto;
+}
+
+/* center the upload content block */
+.hero-shell-wrap {
+  align-items: center;
+}
+.hero-shell {
+  width: min(1200px, 100%);
+  margin: 0 auto;
+}
+
+/* 上传页左右两栏严格各占 50% */
+.hero-left,
+.hero-right {
+  flex: 1 1 50%;
+  width: 50%;
+  min-width: 0;
+  box-sizing: border-box;
 }
 </style>

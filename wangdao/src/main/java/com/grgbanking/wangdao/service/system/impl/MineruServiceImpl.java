@@ -17,6 +17,7 @@ import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.stereotype.Service;
+import org.springframework.web.client.ResourceAccessException;
 import org.springframework.web.client.RestTemplate;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -83,7 +84,7 @@ public class MineruServiceImpl implements IMineruService {
             body.put("enable_table", true);
             body.put("language", "ch");
 
-            JsonNode resp = postJson(mineruProperties.getApiUrl() + "/api/v4/file-urls/batch", body.toString());
+            JsonNode resp = postJsonWithRetry(mineruProperties.getApiUrl() + "/api/v4/file-urls/batch", body.toString());
             if (resp.path("code").asInt(-1) != 0) {
                 throw new BaseException("MinerU 申请上传地址失败：" + resp.path("msg").asText("未知错误"));
             }
@@ -193,6 +194,32 @@ public class MineruServiceImpl implements IMineruService {
             log.error("[MinerU] 获取解析结果失败, batchId: {}", taskId, e);
             throw new BaseException("获取解析结果失败：" + e.getMessage());
         }
+    }
+
+    /**
+     * DNS/网络抖动会导致 UnknownHostException；这里只对连接级异常做短暂重试，
+     * HTTP 业务错误不重试，避免重复提交解析任务。
+     */
+    private JsonNode postJsonWithRetry(String url, String body) throws IOException {
+        int maxAttempts = 3;
+        for (int attempt = 1; attempt <= maxAttempts; attempt++) {
+            try {
+                return postJson(url, body);
+            } catch (ResourceAccessException e) {
+                if (attempt >= maxAttempts) {
+                    throw e;
+                }
+                log.warn("[MinerU] 申请上传地址网络异常，第 {}/{} 次重试：{}",
+                        attempt, maxAttempts - 1, e.getMessage());
+                try {
+                    Thread.sleep(1500L * attempt);
+                } catch (InterruptedException interrupted) {
+                    Thread.currentThread().interrupt();
+                    throw new IOException("MinerU 提交被中断", interrupted);
+                }
+            }
+        }
+        throw new IOException("MinerU 申请上传地址失败");
     }
 
     private JsonNode postJson(String url, String body) throws IOException {

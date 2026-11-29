@@ -39,7 +39,19 @@
             <div class="info-panel">
                 <div class="info-title">
                     <span>招标关键信息</span>
-                    <span class="export-btn" @click="exportKeyInfo">导出</span>
+                    <div class="info-title-actions">
+                        <span class="export-btn" @click="exportKeyInfo">导出</span>
+                        <el-button class="top-next-btn" type="primary" @click="nextStep">
+                            <span>下一步</span>
+                            <svg class="next-bird" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                                <path d="M16 7h.01" stroke="#FFD23F" stroke-width="2.4"/>
+                                <path d="M3.4 18H12a8 8 0 0 0 8-8V7a4 4 0 0 0-7.28-2.3L2 20"/>
+                                <path d="m20 7 2 .5-2 .5"/>
+                                <path d="M10 18v3M14 17.75V21"/>
+                                <path d="M7 18a6 6 0 0 0 3.84-10.61"/>
+                            </svg>
+                        </el-button>
+                    </div>
                 </div>
                 <div class="info-tabs">
                     <div class="tab-item" v-for="tab in page.tabs" :key="tab.value"
@@ -68,18 +80,6 @@
                     <div class="info-empty" v-else>{{ page.extractLoading ? '关键信息提取中...' : '暂无数据' }}</div>
                 </div>
             </div>
-        </div>
-        <div class="footer">
-            <el-button class="next-btn" type="primary" @click="nextStep">
-                <span>下一步</span>
-                <svg class="next-bird" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                    <path d="M16 7h.01" stroke="#FFD23F" stroke-width="2.4"/>
-                    <path d="M3.4 18H12a8 8 0 0 0 8-8V7a4 4 0 0 0-7.28-2.3L2 20"/>
-                    <path d="m20 7 2 .5-2 .5"/>
-                    <path d="M10 18v3M14 17.75V21"/>
-                    <path d="M7 18a6 6 0 0 0 3.84-10.61"/>
-                </svg>
-            </el-button>
         </div>
         <!-- 招标原文件全屏查看 -->
         <el-dialog v-model="page.previewVisible" fullscreen append-to-body class="doc-fullscreen-dialog" :show-close="false">
@@ -146,8 +146,10 @@
 </template>
 <script lang="ts">
 import { computed, defineComponent, nextTick, onBeforeUnmount, onMounted, reactive, ref, toRefs, watch } from 'vue'
+import { useRouter } from 'vue-router'
 import pdf from 'vue3-pdf'
 import axios from 'axios'
+import request from '@/utils/request'
 import { renderAsync } from 'docx-preview'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { debounce } from '@/utils'
@@ -179,6 +181,7 @@ export default defineComponent({
         },
     },
     setup(prop, { emit }) {
+        const router = useRouter()
         const wordRef = ref()
         const wordFullRef = ref() // 全屏弹窗中的 word 渲染容器
         const fullScrollRef = ref() // 全屏弹窗内容滚动容器
@@ -834,9 +837,30 @@ export default defineComponent({
         watch(() => state.page.tabSections, () => {
             syncExtractViewDebounced()
         }, { deep: true })
-        const nextStep = () => {
+        const nextStep = async () => {
             if (state.page.extractLoading) {
                 ElMessage.info('关键信息提取中，请稍后')
+                return
+            }
+            // 没有启用模型时不能进入大纲生成；否则会在生成阶段才报“模型未配置”。
+            try {
+                const res: any = await request({ url: '/agent/model-config/list', method: 'get' })
+                const modelList = res?.data || []
+                const hasEnabledModel = Array.isArray(modelList) && modelList.some((item: any) => item.enabled)
+                if (!hasEnabledModel) {
+                    ElMessageBox.confirm(
+                        '当前没有启用的模型配置，无法生成大纲。请先到“模型设置”中配置并启用模型。',
+                        '未配置模型',
+                        {
+                            confirmButtonText: '去配置模型',
+                            cancelButtonText: '取消',
+                            type: 'warning',
+                        }
+                    ).then(() => router.push('/personal/modelConfig')).catch(() => {})
+                    return
+                }
+            } catch (e) {
+                ElMessage.error('检查模型配置失败，请稍后重试')
                 return
             }
             syncExtractView()
@@ -1591,5 +1615,34 @@ export default defineComponent({
     .el-button--default {
         background: transparent;
     }
+}
+
+/* 关键信息提取：放大双栏高度 + 右上角「下一步」 */
+.extract-box {
+    min-height: calc(100vh - 240px);
+}
+.doc-panel {
+    display: flex;
+    flex-direction: column;
+}
+.info-title-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+.top-next-btn {
+    height: 32px;
+    padding: 0 16px;
+    border-radius: 9px;
+    font-size: 13px;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    letter-spacing: .04em;
+}
+.top-next-btn .next-bird {
+    width: 15px;
+    height: 15px;
+    fill: none;
 }
 </style>

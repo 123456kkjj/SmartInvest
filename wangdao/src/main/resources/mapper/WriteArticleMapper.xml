@@ -37,7 +37,7 @@
         <where>
             <if test="req.keyword != null and req.keyword != ''">
                 (
-                a.article_title LIKE CONCAT('%', #{req.keyword}, '%')
+                a.article_title LIKE '%' || #{req.keyword} || '%'
 
                 )
             </if>

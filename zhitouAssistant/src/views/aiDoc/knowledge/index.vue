@@ -5,6 +5,16 @@
                 <div class="banner-title">知识库</div>
                 <div class="banner-desc">沉淀项目资料、模板范例、企业资质等私有内容，AI 可关联检索调用，实现标书内容智能引用。</div>
             </div>
+            <el-alert
+                v-if="!embeddingReady"
+                class="embedding-tip"
+                type="warning"
+                :closable="false"
+                show-icon
+                title="当前未配置 Embedding 模型：知识库上传已暂停，请先启用 Embedding，上传后系统才能建立可检索的本地索引。"
+            >
+                <el-button link type="primary" @click="goEmbeddingConfig">去配置 Embedding</el-button>
+            </el-alert>
             <div class="search-card">
                 <searcher :columns="pageData.searchForm" v-model:form="pageData.query" @getList="searchPageOne" />
             </div>
@@ -20,8 +30,8 @@
                         <span class="choose-tip" v-if="selection?.length > 0">已选<span class="num">{{ selection?.length }}</span>个</span>
                     </div>
                     <div class="header-right">
-                        <uploadFolder class="g-m-r-10" title="上传文件" chooseType="file" accept=".pdf, .doc, .docx" :folder-id="String(getActiveNavInfo.value)" @uploadSucces="uploadSuccess" />
-                        <uploadFolder class="g-m-r-10" v-if="isRoot" title="上传文件夹" chooseType="folder" btnType="" accept=".pdf, .doc, .docx" :folder-id="String(getActiveNavInfo.value)" @uploadSucces="uploadSuccess" />
+                        <uploadFolder class="g-m-r-10" title="上传文件" chooseType="file" accept=".pdf, .doc, .docx, .txt, .md" :folder-id="String(getActiveNavInfo.value)" :disabled="!embeddingReady" @uploadSucces="uploadSuccess" />
+                        <uploadFolder class="g-m-r-10" v-if="isRoot" title="上传文件夹" chooseType="folder" btnType="" accept=".pdf, .doc, .docx, .txt, .md" :folder-id="String(getActiveNavInfo.value)" :disabled="!embeddingReady" @uploadSucces="uploadSuccess" />
                         <el-button class="g-m-r-10" v-if="isRoot" @click="newFolder">
                             <el-icon><FolderAdd /></el-icon>
                             <span class="g-m-l-4">新建文件夹</span>
@@ -29,6 +39,10 @@
                         <el-button class="g-m-r-10" @click="refreshStatus">
                             <el-icon><Refresh /></el-icon>
                             <span class="g-m-l-4">刷新状态</span>
+                        </el-button>
+                        <el-button class="g-m-r-10" :disabled="!embeddingReady" :loading="reindexing" @click="reindexAll">
+                            <el-icon><Refresh /></el-icon>
+                            <span class="g-m-l-4">重建索引</span>
                         </el-button>
                         <el-button :disabled="selection?.length === 0" @click="handleComponent('batchDelete')">
                             <el-icon><Delete /></el-icon>
@@ -87,7 +101,9 @@
 </template>
 <script lang="ts">
 import { defineComponent, reactive, ref, onMounted, onBeforeUnmount, toRefs, computed } from "vue"
-import { knowledgeGetList, knowledgeDel, knowledgeRefreshStatus, knowledgePreview } from "./service/api"
+import { useRouter } from 'vue-router'
+import { knowledgeGetList, knowledgeDel, knowledgeRefreshStatus, knowledgeReindex, knowledgePreview } from "./service/api"
+import { getEmbeddingModelConfigList } from '@/views/system/llmModelConfig/service/embeddingApi'
 import pageData from "./service/pageService"
 import modal from "@/utils/modal"
 import { ElMessageBox, ElMessage } from "element-plus"
@@ -95,13 +111,16 @@ import { QuestionFilled, Warning } from '@element-plus/icons-vue'
 import { ElMessageSuccess, ElMessageCancel, getFileIcon, fileSizeFormatter } from "@/utils/index"
 import uploadFolder from './component/uploadFolder.vue'
 
-const INDEX_STATUS = { 0: '排队中', 1: '解析中', 2: '已完成', 3: '失败' }
+const INDEX_STATUS = { 0: '排队中', 1: '解析中', 2: '已完成', 3: '失败', 4: '未索引' }
 
 export default defineComponent({
     components: {
         uploadFolder,
     },
     setup() {
+        const router = useRouter()
+        const embeddingReady = ref(false)
+        const reindexing = ref(false)
         const state = reactive({
             selection: [],
             allList: [],
@@ -217,6 +236,22 @@ export default defineComponent({
                 getList()
             })
         }
+        const reindexAll = () => {
+            ElMessageBox.confirm('将重新解析并索引当前知识库全部文件，已完成索引的文件也会重建。是否继续？', '重建索引', {
+                customClass: 'g-confirm-box',
+                type: 'warning',
+                icon: QuestionFilled,
+            }).then(async () => {
+                reindexing.value = true
+                try {
+                    const res: any = await knowledgeReindex()
+                    ElMessage.success(res.msg || '已提交重建索引')
+                    getList()
+                } finally {
+                    reindexing.value = false
+                }
+            }).catch(() => {})
+        }
         const searchPageOne = () => {
             pageData.query.pageNo = 1
             getList()
@@ -230,16 +265,33 @@ export default defineComponent({
             const hasIndexing = pageData.tableData.list.some(item => item.nodeType === 2 && (item.indexStatus === 0 || item.indexStatus === 1))
             if (hasIndexing) getList(true)
         }
+        const loadEmbeddingStatus = async () => {
+            try {
+                const res: any = await getEmbeddingModelConfigList()
+                embeddingReady.value = (res?.data || []).some((item: any) => item.enabled)
+            } catch (e) {
+                embeddingReady.value = false
+            }
+        }
+        const goEmbeddingConfig = () => router.push('/personal/modelConfig?tab=embedding')
+
         onMounted(() => {
             getList()
+            loadEmbeddingStatus()
+            window.addEventListener('focus', loadEmbeddingStatus)
             refreshTimer = setInterval(autoRefresh, 5000)
         })
         onBeforeUnmount(() => {
             clearInterval(refreshTimer)
+            window.removeEventListener('focus', loadEmbeddingStatus)
         })
         return {
             ...toRefs(state),
             pageData,
+            embeddingReady,
+            reindexing,
+            goEmbeddingConfig,
+            reindexAll,
             getList,
             applyPage,
             handleComponent,
@@ -287,6 +339,11 @@ export default defineComponent({
             color: #686680;
             line-height: 22px;
         }
+    }
+
+    .embedding-tip {
+        margin-top: 16px;
+        border-radius: 8px;
     }
 
     .search-card {
@@ -385,6 +442,10 @@ export default defineComponent({
 
             &.st-3 {
                 color: #f56c6c;
+            }
+
+            &.st-4 {
+                color: #909399;
             }
         }
 

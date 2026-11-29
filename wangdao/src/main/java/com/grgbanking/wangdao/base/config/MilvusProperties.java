@@ -13,6 +13,10 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 @ConfigurationProperties(prefix = "milvus")
 public class MilvusProperties {
 
+    /**
+     * 是否启用 Milvus（个人单机版未部署 Milvus 时应设为 false，避免启动时连接超时拖慢启动）
+     */
+    private boolean enabled = true;
 
     /**
      * Milvus 服务 URI

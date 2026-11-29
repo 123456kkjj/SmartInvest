@@ -17,6 +17,7 @@ let closeCb // 回调函数
 let errorCb // 回调函数
 let currentConfig = {} // 当前请求配置（停止响应时取 user/header/url）
 let currentTaskId = '' // 当前流式任务 ID
+let settled = false // 本轮是否已收到结束/错误/关闭，避免重复回调
 
 export const chatMessages = ({ onPending, onStart, onEnd, onClose, onError,config = {} }) => {
     // const aiDocForm = JSON.parse(sessionStorage.getItem('aiDocForm') || '{}')
@@ -27,6 +28,7 @@ export const chatMessages = ({ onPending, onStart, onEnd, onClose, onError,confi
     // }
     currentConfig = config
     currentTaskId = ''
+    settled = false
     let param = {
         header:config.header,
         url: config.url , // 使用config.url或默认值
@@ -91,16 +93,19 @@ const processData = (evt, customParams) => {
         // agent_thought（Agent 思考内容）等其余事件不进入回答流，无需处理
         // 工作流结束
         else if (data.event === 'workflow_finished') {
+            settled = true
             unregisterAgentTask(data.task_id || currentTaskId)
             endCb && endCb(data)
         }
         // 关闭
         else if (data.event === 'message_end') {
+            settled = true
             unregisterAgentTask(data.task_id || currentTaskId)
             closeCb && closeCb(data)
         }
         // 异常
         else if (data.event === 'error') {
+            settled = true
             unregisterAgentTask(data.task_id || currentTaskId)
             errorCb && errorCb(data)
         }
@@ -117,6 +122,11 @@ const openCallback = () => {
 const closeCallback = () => {
     // 流关闭（含主动中断）：注销任务，避免误停止已完成的响应
     unregisterAgentTask(currentTaskId)
+    // 连接已关闭但未收到结束/错误事件时，通知页面清理“生成中”状态
+    if (!settled) {
+        settled = true
+        closeCb && closeCb({ closed: true })
+    }
 }
 const errorCallback = (err) => {
     unregisterAgentTask(currentTaskId)

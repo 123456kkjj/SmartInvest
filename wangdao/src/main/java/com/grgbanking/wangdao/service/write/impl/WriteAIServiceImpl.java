@@ -37,7 +37,7 @@ import com.grgbanking.wangdao.utils.RedisCache;
 import com.grgbanking.wangdao.utils.WriteStreamUtils;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.assertj.core.util.Lists;
+import com.google.common.collect.Lists;
 import org.springframework.http.MediaType;
 import org.springframework.http.codec.ServerSentEvent;
 import org.springframework.scheduling.annotation.Scheduled;

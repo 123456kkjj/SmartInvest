@@ -16,6 +16,384 @@
 | MinerU 云 API | https://mineru.net | 文档解析改为官方云 API，后端启动需注入 `MINERU_TOKEN`（不写代码/仓库）；本地不再需要 8000 端口容器 |
 | Milvus / Gotenberg | 19530 / 13000 | `D:\DevRoot\Tools\ai-stack` 下 `docker compose up -d`（Gotenberg 仍用于 HTML/扫描件转 PDF） |
 
+## 2026-11-29 P34 macOS 包仅保留个人运行所需
+
+- macOS workflow 继续使用 `--mode personal` 构建前端，企业后台路由不会进入个人包。
+- 后端 jar 在 macOS payload 中移除 gRPC 传输层和 MySQL 驱动；personal 模式不启动 MySQL/MinIO，使用 SQLite。
+- 保留 Milvus SDK 仅因企业版写入服务在编译期直接引用其类型；个人运行时 `MILVUS_ENABLED=false`，不连接 Milvus。要做到完全移除 Milvus SDK，需要拆分企业版写入服务。
+- 已核对 GitHub 仓库 `123456kkjj/SmartInvest`：2026-11-28 的 run 46103288136 成功产出 `SmartInvest-macOS`（约 558MB），但该产物是旧 MySQL/MinIO 版本；当前 SQLite 改动尚未推送触发。
+
+## 2026-11-29 P33 macOS 构建链路切换到 SQLite
+
+- `wangdao/deploy/macos/init-db.sh`：改为复制 `payload/db/app.db` 到 `~/Library/Application Support/SmartInvest/data/app.db`，不再初始化 MySQL。
+- `wangdao/deploy/macos/start-services.sh`：改为 SQLite profile、本地文件目录、本地授权目录和 Redis，不再启动 MySQL/MinIO，显式设置 `MILVUS_ENABLED=false`。
+- 新增 `wangdao/deploy/macos/db/app.db` 当前 SQLite seed。
+- `.github/workflows/macos-build.yml`：
+  - 在 macOS runner 上构建个人版前端和后端 jar；
+  - payload 使用 macOS JRE、SQLite seed、Redis 源码编译；
+  - 移除 MySQL/MinIO 下载和启动；
+  - 继续用 `build-pkg.sh` 生成 `SmartInvest.pkg`。
+- 说明：当前执行环境是 Windows，没有 `pkgbuild` 和 macOS runner，所以不能在本机生成可验证的 `.pkg`；需要在 macOS 或 macOS CI 上执行这条流水线。
+
+## 2026-11-29 P32 MinerU 瞬时 DNS 重试
+
+- 10:30 的 `UnknownHostException: mineru.net` 发生在提交 MinerU 上传地址阶段；当前 DNS 已可解析（CNAME → mineru.org.cn），`curl https://mineru.net` 返回 200；同一文件在 10:31 重试后成功，说明是瞬时网络/DNS问题，不是本次依赖裁剪引起。
+- `MineruServiceImpl` 增加连接级异常重试：最多 3 次，间隔 1.5s/3s；只重试 `ResourceAccessException`，HTTP 业务错误和任务提交成功后的流程不重试，避免重复提交。
+- 最新安装包：`installer/output/SmartInvestSetup.exe`，149.1MB。
+
+## 2026-11-29 P31 个人版依赖裁剪
+
+- 新增 `trim-jar.ps1 -Personal`：在 Windows 个人安装包中移除 gRPC 传输层和 MySQL 驱动，共 9 个 jar，约 12.7MB。
+- 保留 Milvus SDK：`MilvusService`、`MilvusSentenceImpl`、`WriteArticleServiceImpl`、`WriteSentenceServiceImpl` 在编译期直接引用 Milvus 类型，直接删 jar 会导致 Spring 启动 `NoClassDefFoundError`；个人版运行时通过 `MILVUS_ENABLED=false` 禁用，不会连接 Milvus。
+- 验证：裁剪后的 jar 单独启动成功，`/api/app/info`、自动登录、知识库列表、Embedding 配置列表均返回 200；`Milvus disabled` 日志正常。
+- JRE：当前 runtime 已经是 22 模块的 `jlink` 产物（44.19MB），再次用相同模块/`--include-locales=zh,en` 生成尺寸相同，没有安全且明显的进一步裁剪空间。
+- 结果：jar 145.82MB → 133.09MB；安装包 160.5MB → 149.1MB。
+- 注意：个人包移除 MySQL 驱动后，旧 MySQL 数据的一次性迁移不再由该安装包完成；当前 SQLite 用户不受影响，需要迁移旧库时使用带驱动的企业包/迁移包。
+- 最新安装包：`installer/output/SmartInvestSetup.exe`，149.1MB。
+
+## 2026-11-29 P30 已激活直接进入 + 无终端闪烁启动
+
+- 授权路由：
+  - 删除个人版“每个新浏览器会话必须先经过激活页”的 `licenseEntryAcknowledged` 拦截；
+  - 已激活/开发模式直接进入业务页；TRIAL/EXPIRED/INVALID 仍由授权守卫跳转激活页；
+  - 激活页仍保留，用于首次激活、续期和查看机器码。
+- Windows 启动：
+  - 桌面快捷方式和安装完成启动改为 `wscript.exe -> launcher.vbs -> launcher.ps1`；
+  - `launcher.ps1` 保持“后端已就绪直接打开”的逻辑，WScript 隐藏窗口避免 PowerShell 黑框闪一下。
+- 验证：
+  - 新浏览器无 sessionStorage 访问 `http://127.0.0.1:8082/api/`，直接进入 `/aiDoc/generateOutline`，未经过激活页；
+  - 桌面快捷方式目标：`C:\Windows\System32\wscript.exe`，参数：`"C:\Program Files\SmartInvest\launcher.vbs"`。
+- 最新安装包：`installer/output/SmartInvestSetup.exe`，160.5MB。
+
+## 2026-11-29 P29 个人包体积清理
+
+- 发现：`target/classes/static` 多次增量构建残留旧前端 hash 文件，jar 内 `static/js` 有 87 个文件，而当前 `dist` 只有 42 个。
+- 处理：改为 `mvn clean package` 后重新打包，前端静态资源不再重复进入 jar；`trim-jar.ps1` 继续只保留 Windows x86_64 SQLite native。
+- 结果：
+  - jar：152.75MB → 145.82MB；
+  - 安装包：163.0MB → 160.5MB；
+  - 前端 JS：87 个 → 43 个。
+- 个人包仍包含完整 Spring Boot fat jar（依赖约 114MB）、前端静态资源（约 40MB）和 JRE 运行时（约 44MB），所以不会接近源码压缩包大小。
+- 最新安装包：`installer/output/SmartInvestSetup.exe`，160.5MB。
+
+## 2026-11-29 P28 修复 Windows 启动器重复启动
+
+- 问题：双击桌面图标时，`launcher.ps1` 无条件再次执行 `start-services.bat`，并先显示启动进度窗口；即使后端已经运行，也会出现“启动完成，正在进入”。
+- 修复：
+  - 启动器先请求 `/api/app/info`，已就绪直接打开系统并退出，不显示进度窗口；
+  - 端口 8082 已监听但尚未就绪时，只等待现有进程，不重复启动 Java；
+  - 只有端口未监听时才启动服务并显示进度；
+  - `start-services.bat` 增加 8082 端口保护，避免重复拉起后端 Java。
+- 验证：后端已运行时执行安装目录 `launcher.ps1`，约 475ms 直接退出并打开系统；Java 进程数启动前后均为 1。
+- 最新安装包：`installer/output/SmartInvestSetup.exe`，163.0MB。
+
+## 2026-11-29 P27 修正模型设置 Tab 位置
+
+- 问题：Element Plus 当前版本 DOM 中 Tabs 内容在 Header 之前，`ModelSettings` 使用纵向 flex 后 Header 被挤到页面左下角。
+- 修复：给 `.el-tabs__header` 设置 `order:-1`，内容区保持 `order:0; flex:1`。
+- 结果：Tab 固定在内容区顶部左侧，当前验证 Header `top=76px`、Content `top=107px`。
+- 最新安装包：`installer/output/SmartInvestSetup.exe`，163.0MB。
+
+## 2026-11-29 P26 模型设置文案调整
+
+- “模型设置”第一个 Tab 由“对话模型”改为“通用模型”，更符合该配置同时服务智能问答、标书智写等全部智能体请求的定位。
+- 第二个 Tab 保持“Embedding 模型”；配置字段、启用逻辑和本地索引链路不变。
+- 最新安装包：`installer/output/SmartInvestSetup.exe`，163.0MB。
+
+## 2026-11-29 P25 知识库强制 Embedding + 本地向量索引
+
+- 上传规则：
+  - 个人版未启用 Embedding 时，前端“上传文件/上传文件夹”置灰，知识库提示条说明原因；
+  - 后端 `/knowledge/upload` 同步强校验，未启用 Embedding 直接拒绝，避免保存无法检索的“死文件”；
+  - 只有已完成本地索引的文件才允许在“文章生成 → 选择知识库”中出现。
+- 本地索引链路：
+  - 新增 `KbLocalIndexService`，文件文本切分（800 字/100 字重叠）后调用当前启用配置的 OpenAI 兼容 `/embeddings`；
+  - 向量写入 `%LOCALAPPDATA%\XingeSingle\data\knowledge-index.db`，按 `node_id/model/dim` 存储，不经过 Dify/Milvus；
+  - PDF 使用 PDFBox，docx 使用 POI XWPF，doc 使用 POI HWPF，txt/md 直接读取；不依赖外部解析服务；
+  - 检索时对选中文件做本地余弦相似度排序，返回 `content/score/nodeId/fileId/fileName`，结构保持原 `KbRetrieveResp`，前端无需改流程。
+- 状态与恢复：
+  - 新增状态 `4=未索引`；启动后按本地实际分段数校准旧文件，没有分段的旧文件不再伪装成“已完成”；
+  - 新增“重建索引”按钮和 `POST /knowledge/reindex`，可对已有本地文件重新建立索引；
+  - 索引失败显示失败原因，原文件仍可预览；未完成索引的文件不可用于文章生成。
+- 生成选择：
+  - 知识库树只加载 `indexStatus=2` 的文件；
+  - “按知识库生成”未勾选任何节点时给出提示，不再静默按“直接生成”处理。
+- 验证：
+  - 临时本地 Embedding 服务验证通过：txt 生成 1 个分段，PDF 生成 14 个分段；本地检索返回正确文件与相似度评分；
+  - 验证后已删除临时 Embedding 配置、测试文件和测试索引，当前真实数据只有 1 个旧 PDF，状态为“未索引”；
+  - 用户配置真实 Embedding 后，在知识库点击“重建索引”即可恢复可用。
+- 最新安装包：`installer/output/SmartInvestSetup.exe`，162.9MB。
+
+## 2026-11-29 P24 模型设置双 Tab + Embedding 配置
+
+- 页面：
+  - 新增 `ModelSettings.vue`，把“对话模型 / Embedding 模型”放在同一个“模型设置”菜单下；
+  - `/personal/modelConfig` 改为双 Tab 页面，支持 `?tab=embedding` 直接打开 Embedding；
+  - Embedding 配置列表、新增、编辑、启用/停用、测试连接、删除完成；
+  - 配置字段保持通用最小集：名称、Base URL、API Key、模型名、向量维度（可选）。
+- 后端：
+  - 新增 `embedding_model_config` 表（V5），字段与通用 OpenAI `/embeddings` 协议对应；
+  - 新增实体/Mapper/Service/Controller：`/agent/embedding-model-config/**`；
+  - API Key 沿用 AES 加密、列表脱敏；同一时间只允许一个启用配置；
+  - 测试连接调用 `POST {baseUrl}/embeddings`，校验 `data[0].embedding`。
+- 知识库页面：未启用 Embedding 时显示提示条“文件可保存/预览，但无法建立语义索引”，并可跳转 `模型设置?tab=embedding`。
+- 当前还没有接“本地切分 + 本地向量索引”的索引流水线；当前知识库仍是本地文件存储/预览，Embedding 只完成了配置与连接能力，下一步再接本地索引库。
+- 验证：双 Tab 页面已打开；Embedding 列表接口为空；创建/列表脱敏/删除接口已验证；V5 迁移已在真实库执行。
+- 最新安装包：`installer/output/SmartInvestSetup.exe`，162.5MB。
+
+## 2026-11-29 P23 未配置模型禁止进入大纲生成
+
+- 问题：关键信息提取页点“下一步”会直接进入大纲生成，模型配置为空时到生成阶段才报错。
+- 修复：`stepExtract.vue` 的 `nextStep` 先调用 `/agent/model-config/list`，检查是否存在 `enabled=true` 的模型。
+  - 没有启用模型：不切步骤，弹出“未配置模型”，可直接点“去配置模型”跳转 `/personal/modelConfig`；
+  - 配置检查接口异常：阻止进入并提示稍后重试；
+  - 有启用模型：才继续进入大纲生成。
+- 当前模型配置为空，符合“每次安装由用户自行配置”的规则。
+- 最新安装包：`installer/output/SmartInvestSetup.exe`，162.5MB。
+
+## 2026-11-29 P22 模板原文件预览 / 知识库本地文件状态修复
+
+- 模板预览真正原因：本地 PDF 接口本身 200，但 Spring Security 返回 `X-Frame-Options: DENY`，浏览器拒绝在 iframe 中显示原始文件。
+  - `SecurityConfig` 改为 `.headers().frameOptions().sameOrigin()`；
+  - 实测 `/api/minio/...pdf?inline=true` 返回 `X-Frame-Options: SAMEORIGIN`、`Content-Type: application/pdf`；
+  - 模板 detail 的 `previewUrl` 在前端已转为相对 `/api/...`，不再固定 8082。
+- 知识库“排队中/失败”真正原因：个人版上传文件虽已保存到本地，但仍异步调用 Dify 创建索引；无 Dify 时连接超时，状态失败。
+  - `KbNodeServiceImpl` 在 `app.mode=personal` 下不再调用 Dify；
+  - 新上传文件直接标记 `COMPLETED`；
+  - 历史 WAITING/PARSING/FAILED 文件在个人版首次列目录时统一恢复为 COMPLETED，并清理 Dify 关联字段/错误信息；
+  - 文件实体仍在 `%LOCALAPPDATA%\XingeSingle\files`，不依赖 MinIO。
+- 验证：
+  - 当前知识库文件状态由失败变为“已完成”，`errorMsg=null`；
+  - 模板 PDF 预览响应头 `X-Frame-Options: SAMEORIGIN`；
+  - 当前授权仍为 3 天激活，模型配置为空。
+- 最新安装包：`installer/output/SmartInvestSetup.exe`，`162.3MB`，SHA256 `7A5B9AE8BAEEE6EB02CF7932F20F5804139C6C175079DD1DB0314852554FB77C`。
+
+## 2026-11-29 P21 试用期必须先输入激活码
+
+- 规则：个人版 `TRIAL` 试用状态也不能进入系统，必须先提交有效激活码；只有 `ACTIVATED`（有效授权）和 `DISABLED`（开发模式）放行。
+- 前端：
+  - `Activate.vue` 的 `canEnter` 移除 `TRIAL`，试用页不再显示“进入系统”；
+  - `router/guard.ts` 对非 `ACTIVATED/DISABLED` 状态统一跳激活页，阻止直接输入业务 URL。
+- 后端：
+  - `LicenseGuardInterceptor` 只放行 `ACTIVATED/DISABLED`；`TRIAL/EXPIRED/INVALID` 返回 403 `4031`。
+  - 已用独立临时授权目录验证：新装为 `TRIAL`，带登录 token 调用 `/write/doc/pageQuery` 返回 403；`/app/license/status` 正常。
+- 当前机器已有正确的 3 天激活码，`exp=1796158683`（到期 `2026-12-02 04:58`），可直接进入。
+- 安装包已重建：`installer/output/SmartInvestSetup.exe`，162.3MB。
+
+## 2026-11-29 P20 激活码再次显示永久修复
+
+- 再次解码当前 `license.json`，载荷仍为 `exp:0`，说明这次提交的激活码本身是永久码；不是激活页把 3 天显示成永久。
+- 签发脚本默认值有坑：`sign.ps1` 和 `sign-license.bat` 在天数留空时默认 `0`（永久），与用户“输入 3 天”的预期不一致。
+- 修复：
+  - `sign.ps1` 天数留空默认改为 `3`，仍可显式输入 `0` 表示永久；
+  - `sign-license.bat` 天数留空默认改为 `3`；
+  - 保留 `-` 空客户名/参数防左移逻辑。
+- 已重新为当前机器签发并激活正确的 3 天授权：`exp=1796158683`，到期 `2026-12-02 04:58:03`。
+- 以后签发时应确认脚本输出 `Customer=... Days=3`，或直接解码激活码载荷确认 `exp` 非 0。
+
+## 2026-11-29 P19 模板预览 / 上传页比例 / 模型配置清空
+
+- 模板预览：`review.vue` 不再直接使用后端返回的 `http://127.0.0.1:8082/...`，本地地址统一转换成当前站点的 `/api/...` 相对地址；避免安装版端口变化或服务重启时 iframe 显示“127.0.0.1 拒绝连接”。模板原始 PDF 请求已确认返回 200。
+- 上传页左右比例：`step1.vue` 的 `.hero-left/.hero-right` 统一 `flex: 1 1 50%; width: 50%; box-sizing: border-box`；安装版实测两栏各 562px（此前左栏因 padding 偏宽）。
+- 模型配置：新增 `V4__clear_llm_model_config.sql`，升级时清空 `llm_model_config`；种子库保持 `version=4` 且该表为空，用户自行在“模型配置”中新增。当前安装库已执行 V4，接口返回配置数 0。
+- 知识库：确认现有设计包含“根目录 / 新建文件夹 / 上传文件夹”，仅根目录支持新建和上传文件夹，文件夹内不再创建子文件夹；不是误显示。
+- 第五张“签发激活码”图：它是厂商侧的快捷脚本入口（`wangdao/tools/签...bat` → `sign.ps1`），不是安装包内封装的激活信息。安装包只包含公钥；激活码必须由厂商用私钥针对客户机器码签发。已修正该快捷批处理为 CRLF 换行。
+- 重新打包：`installer/output/SmartInvestSetup.exe`，**162.3MB**；安装版验证模板、比例、模型空配置和 3 天授权状态正常。
+
+## 2026-11-29 P18 激活码“输入3天却显示永久”修复
+
+- 解码用户当前 `license.json` 中的激活码载荷，实际为 `exp:0`，即签名时确实把 0 天/永久写进了授权码，不是前端显示错误。
+- 根因：`sign.ps1` 通过 PowerShell 5 调用 Java 时，空客户名参数会被丢弃，导致后面的 `3` 左移成 customer，days 落到默认值 0，最终签成永久；`sign-license.bat` 也存在客户名缺省时参数左移风险。
+- 修复：
+  - `LicenseGenerator` 支持 `-` 表示空客户名；
+  - `sign.ps1` 空客户名传 `-`，并校验天数必须是数字；
+  - `sign-license.bat` 支持 `<machineCode> <days>` 简写，空客户名转成 `-`；同时修正该批处理文件的 CRLF 换行；
+  - 已用 `machineCode + 3天` 实测：生成的 payload 为 `exp=1796157051`，不是 0。
+- 已为当前机器重新签发并激活 3 天授权，激活页显示到期时间 `2026-12-02 04:26`，顶部不再显示“永久”。
+- 原有永久授权文件保留：`%LOCALAPPDATA%\XingeSingle\license\license.json.activated-backup-20261129`。
+
+## 2026-11-29 P17 上传解析失败 / 个人版登录提示 / 首屏授权页修复
+
+- 上传解析失败根因：上传组件使用原生 `axiosWithHeaders`，没有携带个人版 `/api` 前缀，实际请求 `8082/v1/files/upload`，后端真实地址是 `/api/v1/files/upload`，所以文件卡直接显示“解析失败”。
+  - 修复 `utils/header.ts`：统一为原生 axios 补 `VUE_APP_APIHOST`（`/api`），同时避免重复前缀。
+  - 已在安装版用真实上传验证：请求为 `POST /api/v1/files/upload`，返回 200，文件状态 success。
+- 个人版“登录失效，请重新登录”根因：旧 token 失效后，请求拦截器仍按企业版逻辑弹通知并跳登录页；个人版本应自动恢复，不应出现登录概念。
+  - `utils/request.ts`：个人版 401 自动清理旧 token、刷新并走自动登录，不弹“登录失效”；企业版逻辑不变。
+  - 已用无效旧 token 验证：自动恢复，无刷新循环、无登录失效通知。
+- 首屏授权页根因：个人版守卫只拦截 EXPIRED/INVALID，TRIAL 状态直接进入业务页，未展示机器码/激活码/试用页。
+  - `router/guard.ts`：个人版首次进入先到 `/activate`，用户点“进入系统”后记录当前窗口已确认，后续不再打断。
+  - `Activate.vue`：点“进入系统”或激活成功后写入确认标记，再进入业务页。
+- 本机授权验证：旧永久激活文件已备份为 `%LOCALAPPDATA%\XingeSingle\license\license.json.activated-backup-20261129`，当前恢复为 3 天试用，激活页正常显示机器码、激活码输入、3 天试用和“进入系统”。
+- 新增包：`installer/output/SmartInvestSetup.exe`，161.4MB；已覆盖安装验证，旧 MySQL/MinIO 目录保持清理状态。
+- 测试上传产生的 `upload-prefix-test.txt` 文件记录和本地文件已删除。
+
+## 2026-11-29 P16 安装版“异常”通知死循环修复
+
+- 现象：安装版登录页/业务页不间断弹出“异常”，实际接口不断请求 `http://127.0.0.1:8082/viewLog` 并返回 404。
+- 根因：
+  - `.env.personal` 没有配置 `VUE_APP_APIHOST=/api`，安装版 axios baseURL 为空；
+  - 全局错误上报使用绝对路径 `/viewLog`，在 `/api/` 部署下被解析到根路径；
+  - 上报失败返回被拒绝的 Promise，`window.onunhandledrejection` 又再次上报，形成 404 → 异常 → 再上报死循环。
+- 修复：
+  - `.env.personal` 增加 `VUE_APP_APIHOST=/api`；
+  - `api/com.ts` 错误上报改为相对路径 `viewLog`，并吞掉上报失败；
+  - `utils/request.ts` 对 `viewLog` 请求失败静默，避免再次弹通知；错误消息取值增加空值保护。
+- 重新构建：
+  - personal 前端、static、后端 jar、裁剪 jar、嵌套 SQLite jar、Inno Setup 全部重建；
+  - 新安装包：`installer/output/SmartInvestSetup.exe`，**161.4MB**；
+  - 已在安装版实际验证：登录页/招标文件页无连续异常，`/viewLog` 404 循环消失；
+  - 上传页仍为当天第二个排版（`TENDER DOSSIER` / 信鸽专递），未回退。
+- 安装验证：新安装包已覆盖安装，`C:\Program Files\SmartInvest` 只剩 `app/config/db/redis/runtime`，旧 `mysql/minio` 目录已被清理；无 mysqld/minio 进程。
+
+## 2026-11-29 P15 个人版交付清理与重新出包
+
+- 目标：个人版压缩包只保留运行必需内容，清理旧 MySQL/MinIO、历史安装包和编译残留。
+- 已删除：
+  - `installer/output-new` ~ `output-new17` 全部历史安装包；
+  - 重复的 `installer/output` 旧包、构建日志、`_mysql-sql-backup`；
+  - `%LOCALAPPDATA%\XingeSingle\mysql`（224.1MB 旧 MySQL 数据）和 `...\minio`（2.3MB 旧对象存储数据）；
+  - 旧安装 MinIO 进程已停止。
+- 说明：`C:\Program Files\SmartInvest` 下的旧 MySQL/MinIO 二进制需要管理员权限，当前会话无法删除；新安装包在检测到已有 SQLite 库时会自动清理这两个旧目录。
+- 重新构建：
+  - 前端 personal 模式重新构建，static 40.0MB 已复制并裁剪；
+  - 后端 jar 重新构建并裁剪 SQLite native（保留 Windows x64）；
+  - `StoreNestedJar` 修正嵌套 SQLite jar 为 STORED，避免 Spring Boot loader 报 compressed nested jar；
+  - `pkg/db/app.db` 为 v3 种子库；
+  - 新安装包：`installer/output/SmartInvestSetup.exe`，**161.1MB**；
+  - 当前 `pkg`：**193.0MB**（app jar 146.4、JRE 44.2、Redis 1.8、SQLite 0.5）。
+- 安装器补充：`installer.iss` 在升级且检测到已有 `%LOCALAPPDATA%\XingeSingle\data\app.db` 时，删除旧 `{app}\mysql`、`{app}\minio`；没有 SQLite 库时仍保留 MySQL 目录用于一次性迁移。
+- 验证：新 `pkg/app/smartinvest.jar` 可正常启动，SQLite schema `version=3`，后端接口正常。
+
+## 2026-11-29 P14 SQLite 与 MySQL 表结构对齐 + user_version 迁移落地
+
+- 目标：验证 SQLite 与旧 MySQL 的表、字段、类型、可空性、主键、自增、索引、默认值一致；不引入 Flyway 额外表。
+- 对齐结果：
+  - 旧 MySQL `aimodel_doc` 与 SQLite：**54 张表名完全一致**；
+  - 字段：MySQL 717 / SQLite 717，字段顺序也一致；修正了唯一的差异 `llm_model_config.enabled_guard`；
+  - 主键、自增（47 张）、非主键索引（26 张有索引表）完全一致；
+  - 可空性 0 差异；默认值仅 MySQL `bit b'0'` 与 SQLite `0` 的表示差异，语义一致；
+  - 旧库 54 张表行数与迁移日志逐表一致，真实本地库迁移后行数不变。
+- 修复：
+  - 新增 `V2__fix_llm_model_config_enabled_guard.sql`：补 `enabled_guard` 虚拟生成列，移除原来的部分唯一索引，改为与 MySQL 相同的 `enabled_guard` 唯一索引。
+  - 新增 `V3__align_llm_model_config_column_order.sql`：重建该小表，把 `enabled_guard` 放回 MySQL 相同列顺序。
+  - 新增 `SqliteSchemaMigrationRunner`：启动时读取 `PRAGMA user_version`，按 `db/sqlite/V*__*.sql` 顺序执行；旧库 `user_version=0` 自动基线为 1；迁移前用 `VACUUM INTO` 备份；迁移失败阻止应用启动。
+  - 不使用 Flyway，不新增任何迁移历史表。
+  - 种子库 `installer/pkg/db/app.db` 已修正并 checkpoint 成单文件，`user_version=3`；旧真实库已自动升级到 3，备份为 `app.db.bak-20261129-025501` 和 `app.db.bak-20261129-030305`。
+  - 同步修正一次性迁移工具 `SqliteMigrationTest`：重新生成数据库时创建 `enabled_guard` 生成列和唯一索引，不再生成部分唯一索引，避免以后重新出种子库时又把差异带回来。
+  - 新增 `SqliteSchemaMigrationRunnerTest`：验证 legacy baseline → V2 → V3、备份、生成列、列顺序和“最多一条启用配置”的唯一约束。
+- 验证：
+  - 新装种子库启动：`database schema is up to date: version=3`；
+  - 旧库启动：`legacy database detected` → 备份 → `V2` → `V3` → `version=3`，迁移日志在 `Started ApplicationMain` 之前；
+  - 迁移前后 54 张业务表行数一致（`sys_login_log` 因验证登录新增 3 条，不是迁移改动）；
+  - `/api/write/doc/pageQuery`、`/api/agent/model-config/list` 正常；
+  - 生成列行为测试：允许多条 enabled=0，只允许一条 enabled=1。
+- 涉及：`wangdao/src/main/resources/db/sqlite/V2__fix_llm_model_config_enabled_guard.sql`、`SqliteSchemaMigrationRunner.java`、`pkg/db/app.db`。
+- 注意：当前 `pkg/app/smartinvest.jar` 仍是旧 jar，正式安装包需在最终源码后重建。
+
+## 2026-11-29 P13 激活页两个按钮对齐
+
+- 现象：激活页“激活”和“进入系统”两个 100% 宽按钮左右边缘不一致。
+- 根因：Element Plus 默认给相邻 `.el-button` 增加 `margin-left`，第二个 100% 宽按钮因此整体右移/溢出。
+- 修复：`Activate.vue` 的 `.submit` 改为块级 flex 并显式 `margin: ... 0`，同时复位 `.submit + .submit` 的左右外边距、补 `box-sizing: border-box`。
+- 验证：两个按钮 `getBoundingClientRect` 均为 `left=460 / right=980 / width=520`，上下边缘对齐。
+- 涉及：`zhitouAssistant/src/views/license/Activate.vue`。
+
+## 2026-11-29 P12 顶部返回箭头“退不出去”修复
+
+- 现象：编辑器里点左上角反向箭头没有真正离开 AI 写作；URL 变成 `generateOutline` 后又被向导恢复到 `step3`，视觉上仍停在编辑器。
+- 根因：
+  - `aiDocTopNav.goBack` 在 `docEditor` 分支只 `push('/aiDoc/generateOutline')`，没有清草稿；向导 `restoreWizard` 读回上次 `activeStep=step3`，重新渲染编辑器。
+  - 退出时同步等待 IndexedDB 清理；个别情况下清理迟迟不返回，`router.push` 永远不执行。
+- 修复：
+  - 箭头统一走“确认退出 → 清草稿 → 安全返回”，不再从编辑器跳回会恢复 `step3` 的向导页。
+  - 恢复旧版 `exitTo` 的安全返回：上一页仍是 AI 写作页/登录页或无历史时，回退到 `/aiDoc/myFiles`。
+  - 草稿清理最多等 600ms，超时先退出，清理后台继续，避免被 IndexedDB 卡死。
+  - 顶部“招标文件”入口从 AI 写作页点击时同样清理本次草稿；路由 `afterEach` 对 `docEditor → myFiles` 也补上清理。
+- 验证：编辑器点箭头 → 确认 → 进入“招标文件”列表；再次进入“标书智写”是干净 `step1`，无旧文件/旧解析。测试产生的空文档 846 已删除。
+- 涉及：`zhitouAssistant/src/views/layout/components/aiDocTopNav.vue`、`zhitouAssistant/src/router/guard.ts`。
+- 注意：前端 dev server 已重启；正式安装包仍未重建。
+
+## 2026-11-29 P11 招标文件“字符数”统计口径统一
+
+- 现象：同一个招标文件在列表中出现 607、3503、2005、38086、41757 等多种字符数，甚至有 `words > content.length`。
+- 根因：`write_doc.words` 历史值来源混用——部分行按成稿 `content` 统计，部分行按招标文件 `bid_content` 统计；且旧接口返回的是“中文按字、英文按词”的字数，不是列名所示的字符数。
+- 修复：
+  - `WriteDocServiceImpl.words()` 改为离线字符统计：去 HTML 标签/实体后统计非空白字符（中文、英文、数字、标点都算）。
+  - `pageQuery` 返回列表时统一按 `bid_content` 重算；没有招标文件正文才回退 `content`；返回前清空正文，避免列表响应变大。
+  - `saveContent` 保存时也优先按 `bid_content` 统计，和列表口径一致；模板新建按字符数统计。
+- 验证：当前 8 条记录中，同一招标文件分别统一为 38086 / 41757；未解析成功的空记录为 0。接口 `POST /api/write/doc/pageQuery` 已复核。
+- 涉及：`wangdao/src/main/java/com/grgbanking/wangdao/service/write/impl/WriteDocServiceImpl.java`。
+- 注意：当前验证用 `target/smartinvest-0.1-SNAPSHOT.jar` 重启后端；正式安装包仍需最终源码重建。
+
+## 2026-11-28 P10 前端“仅个人版”构建
+
+- 根因：`router/modules/system.ts`、`wangdao.ts`、`whiteList.ts` 使用 `import('@/views/' + file)` 动态路径，webpack 会生成全量 views 上下文，把企业页面/图片一起打包。
+- 改动：
+  - `whiteList.ts` 改为静态 `import()`；
+  - 新增 `system.personal.ts`（空路由）、`wangdao.personal.ts`（仅根跳转+登录，静态 import）；
+  - `vue.config.js` 在 `VUE_APP_EDITION=personal` 时用 `NormalModuleReplacementPlugin` 替换 `system`/`wangdao` 模块；
+  - 新增 `.env.personal`（必须含 `NODE_ENV=production`，否则 `--mode personal` 会退化为非压缩构建）。
+- 构建命令：`npx vue-cli-service build --mode personal`。
+- 结果：dist **65MB → 50.2MB**（js 11.7→9.6，img 32.6→24.4），产物中企业路由标识为 0。
+- 注意：默认构建（不带 `--mode personal`）行为不变；个人包打包时需使用 personal 模式并复制到 `wangdao/src/main/resources/static`。
+- 后续待做：移除 AWS SDK（~20MB）、Milvus SDK+gRPC（~13MB）、Swagger UI（~5MB），以及 TinyMCE/图片压缩。
+
+## 2026-11-28 P9 MinIO 改本地磁盘存储
+
+- 目标：去掉 MinIO 二进制（108MB）与外部服务依赖，文件直接存本机。
+- 新增 `base/storage/LocalFileStorage`：按“桶 + key”存到本地目录，保留 `/api/minio/**` 预览地址，前端与控制器无需改。
+- `SysFileInfoServiceImpl`：内部 `AmazonS3` 调用全部替换为 `LocalFileStorage`；`getEndpoint()` 返回本地访问前缀；建桶=建目录，桶策略为空实现。
+- 配置：`cloud.aws.s3.localPath`（`FILE_STORAGE_DIR`），默认 `%LOCALAPPDATA%/XingeSingle/files`；`start-services.bat`/`start.bat` 不再启动 MinIO，注入 `FILE_STORAGE_DIR=%DATA%\files`。
+- 同时修正：生产代码里 5 个类误用 assertj/junit，已改用 Guava/Hutool；`spring-boot-starter-test` 改为 `scope=test`，`milvus-sdk-java` 排除 testcontainers。运行 jar 248.2MB。
+- 打包：`installer.iss` 移除 minio 目录，`pkg/minio` 已删除，`pkg` 462.3MB。
+- 验证：不启动 MinIO，新 jar 9.5s 启动；本地读写 `/api/minio/wangdao-web/*.txt` 返回 200。
+- 未打包安装包（按用户要求，等后续逻辑完成后再最终打包）。
+
+## 2026-11-28 P8 安装包瘦身（419.8MB → 329.2MB）
+
+- MySQL：551MB → 125.7MB。删除 `lib/mecab`（日文分词词典 130MB）、`mysqlclient.lib` 等开发库、`mysqlrouter/mysqlpump/mysqlbinlog` 等运维工具、`*debug*.dll`、`include/docs`；保留 `mysqld/mysql/mysqladmin` + 运行必需 DLL + `share/plugin/private`。验证：全新初始化 + 导入 01-schema 成功建 54 表。
+- JRE：完整 JDK 218MB → jlink 运行时 76.2MB（`java.se` + 必要 jdk 模块）。验证：jar 启动成功（9.8s，无缺模块）。
+- jar：281MB → 253.2MB。`spring-boot-starter-test` 加 `scope=test`；`milvus-sdk-java` 排除 `testcontainers:milvus`/`junit-jupiter`。验证：运行 jar 无 testcontainers/assertj/mockito/junit 且正常启动。
+- 安装包：419.8MB → 329.2MB。
+- 产物：`installer/output-new12/SmartInvestSetup.exe`（329.2MB，16:01:20）。
+- 注意：`installer/pkg` 为打包源（570MB），`output-*` 为历史包，可按需清理。
+
+## 2026-11-28 P7 信鸽问答/生成本章 404 根因修复
+
+- 现象：信鸽问答把 Tomcat 404 HTML 当回答显示；“生成本章/全文”一直生成中或失败。
+- 根因：SSE 走原生 `fetch`（sseService/chatMessages），但地址写成带前导斜杠的 `/v1/chat-messages`，绕过 axios baseURL，实际请求 `http://host/v1/chat-messages`（缺少上下文 `/api`），命中 Tomcat 404。
+- 修复：统一改为 `/api/v1/chat-messages`，涉及 `aiDoc/docEditor/index.vue`（3 处）、`docEditor/components/giChatPanel.vue`、`docEditor/components/paragraph.vue`。
+- 说明：`agent/api.ts`、`step1.vue` 的 `/v1/...` 走 axios，会自动拼接 baseURL，保持不变。
+- 产物：`installer/output-new11/SmartInvestSetup.exe`（419.8MB，15:45:27）。
+
+## 2026-11-28 P6 首次启动被校对种子阻断修复
+
+- 现象：新装后后端一直起不来（3307 通，但 6380/9100/8082 全关）。
+- 根因：`installer/pkg/sql/04-proofread.sql` 为 GBK 编码，`mysql < file` 按 utf8mb4 读取导致 `ERROR 1406 Data too long for column 'name'`，`init-db.bat` 的 `if errorlevel 1 exit /b 1` 使脚本退出，后续 Redis/MinIO/Java 未启动。
+- 修复：校对种子改写为 UTF-8（不含 BOM）；`04-proofread` 导入失败改为告警继续，不再阻断启动；当前库已重新导入 5 条校对项（CHAR_LENGTH=3/4/4/4/4 校验通过）。
+- 产物：`installer/output-new10/SmartInvestSetup.exe`（419.7MB，15:14:30）。
+
+## 2026-11-28 P5 启动修复 / 体积与性能分析 / 个人版 UI 调整
+
+**目标**：解决重装后后端起不来、激活文案不合理、启动慢，以及个人版多余入口与关键信息提取页布局。
+
+**关键修复**
+- `installer/pkg/start-services.bat`、`init-db.bat`：编辑后变成 LF 换行导致 cmd 解析错乱、后端根本不启动；统一改回 CRLF 且批处理内不含中文，重建并验证。
+- `init-db.bat`：后台 mysqld 独占同一日志文件导致 `ALTER USER`/建库静默失败（root 空密码、`aimodel_doc` 未创建）；改为初始化与 mysqld 分文件写日志，设密码改用独立 SQL 文件，并增加“用密码登录校验”。
+- 启动优化：新增 `milvus.enabled` 开关（默认 true，个人包设 false），跳过不存在的 Milvus 连接与集合初始化；`application.yml` 关闭 mapper DEBUG；Druid `initialSize/minIdle` 5/10→2/2；启动参数加 `-XX:TieredStopAtLevel=1`。实测启动 23.6s→9.75s。
+- 授权文案：`LicenseService.evaluateTrial` 在 `trialDays<=0` 时返回“软件未激活，请输入激活码”，不再显示“试用已到期”。
+
+**个人版 UI**
+- `aiDocHeader.vue`：个人版隐藏右上角用户/管理员区（激活后免登录，无需展示）。
+- `aiDocSidebar.vue`：个人版在左侧主导航新增“设置 → 模型配置”（路由 `/personal/modelConfig`）。
+- `stepExtract.vue`：关键信息提取双栏高度放大（`min-height: calc(100vh - 240px)`），「下一步」按钮从页底移到右侧“招标关键信息”标题行右上角。
+
+**产物**
+- `installer/output-new5/SmartInvestSetup.exe`（419.5MB）
+
+**备注**
+- 模型配置存于数据库 `llm_model_config`，重装清库会一并删除，需重新配置；未配置模型时生成会等待大模型，属预期。
+
 ## 2026-11-27 P4 零配置单机安装包（内嵌 MySQL）+ 改名 SmartInvest
 
 **产物**：`D:\DevRoot\DevProject\installer\output\SmartInvestSetup.exe`（389 MB）。
@@ -705,3 +1083,122 @@ java -jar target\wangdao-0.1-SNAPSHOT.jar --spring.profiles.active=dev --app.mod
 - **敏感信息抽离**：MINERU_TOKEN 从源码移除，构建时由仓库变量 ars.MINERU_TOKEN 注入 payload/config.env（644）；pplication-dev.yml 的 MySQL 默认密码置空。
 - **产物**：SmartInvest.pkg（arm64，Apple Silicon 原生；Intel Mac 需另出 x86_64 包）。
 - **回滚**：git revert 对应 commit；payload/、config.env、pkgroot/ 均已在 .gitignore。
+## 2026-11-28 数据库统一迁移：MySQL → SQLite（个人版交付）
+
+### 目标与范围
+- 个人版不再依赖 MySQL/中间件：首次启动从内置 SQLite 种子库初始化，升级保留本地数据。
+- 后端 SQL 已按 SQLite 改写；MySQL 仅用于“旧版升级迁移”的读取源，不再作为运行时数据库。
+
+### 结构/种子库
+- 以 `01-schema.sql/02-data.sql/03-user.sql/04-proofread.sql` 在干净库 `aimodel_seed` 初始化，再用 JDBC 元数据迁移到 SQLite，**54 张表逐表行数校验一致**。
+- 生成 `installer/pkg/db/app.db`（约 528KB，单文件，已 WAL checkpoint）。
+- `bigint/int/tinyint`→INTEGER，`decimal`→NUMERIC，`datetime`→TEXT，`text/json`→TEXT，`blob`→BLOB；`AUTO_INCREMENT`→`INTEGER PRIMARY KEY AUTOINCREMENT`。
+- MySQL 生成列 `enabled_guard` 改为 SQLite 部分唯一索引 `... WHERE enabled=1`；无外键。
+- datetime 默认值改为 `(datetime('now','localtime'))`，避免 SQLite UTC 与历史本地时间相差 8 小时。
+- 注意：MySQL 8 的 `DEFAULT_GENERATED` 也会让 JDBC 报 `IS_GENERATEDCOLUMN=YES`，迁移工具已按 `information_schema.EXTRA` 只识别真正的 `VIRTUAL/STORED GENERATED`，否则会漏掉 `create_time/update_time`。
+
+### 运行时
+- 新增 `application-sqlite.yml`：SQLite 数据源、HikariCP、排除 Druid 自动配置、WAL/busy_timeout、`mybatis-plus.db-type=SQLITE`。
+- `MybatisPlusConfig` 分页方言改为按 `mybatis-plus.db-type` 取值（MYSQL/SQLITE）。
+- 新增 `SqliteLocalDateTimeTypeHandler`，兼容 TEXT 日期；通过 `type-handlers-package` 注册。
+- 默认 profile 为 `dev,sqlite`；启动脚本显式 `--spring.profiles.active=dev,sqlite`。注意 sqlite 必须在 dev/prod 之后，否则会被 MySQL 配置覆盖。
+- `start-services.bat`：首启只拷贝种子库；已有 `%LOCALAPPDATA%\XingeSingle\data\app.db` 绝不覆盖。
+
+### SQL 兼容
+- `CONCAT(...)` → `a || b`；`GROUP_CONCAT(... SEPARATOR ',')` → `GROUP_CONCAT(...)`（默认逗号）；去掉聚合内 `ORDER BY`。
+- `FIND_IN_SET(x, REPLACE(col,' ',','))` → `instr(',' || replace(col,' ',',') || ',', ',' || x || ',') > 0`。
+- 直连 SQLite 验证：用户 modelAuth 聚合、句子/模板分类聚合、LIKE 拼接、路径前缀、知识库自连接均通过。
+
+### 自测结果
+- 54 表建表/行数一致；默认 profile `dev,sqlite`；自动登录 200；个人信息 personal。
+- 文档/模板/句子/校对/文章/素材/分类树接口 200；校对项新增→修改→删除全链路通过（`create_time/update_time`、关键字、自增 id 正确）。
+- `/v1/files/upload` 上传 → 本地磁盘落盘 → `sys_file_info` → 带 token 预览 200 → 删除同时清理磁盘文件。
+- 模板新增（`subClassificationId=null`）→ 详情（templateContent 正确）→ 更新内容 → 删除；模板预览 200。
+- 二次启动不覆盖已有库：写入校对项后重启仍在（count 6 → 重启仍 6）。
+- 旧开发库迁移：`write_doc=5`、`write_template=1`、`write_proofread=5`、`sys_file_info=17`、`sys_login_log=9` 等全部带入；校对历史缺失的 create_time/update_time 由新默认值补齐。
+- 模拟旧版升级：保留旧 MySQL 数据、删除 data/app.db，`start-services.bat` 自动启动旧 mysqld → `--migrate-db` → 成功替换为 SQLite（5 文档/1 模板/5 校对可见）。
+
+### 安装/升级/包体
+- 删除包内 MySQL（125.7MB），新增 SQLite 种子；安装包 `installer/output-new16/SmartInvestSetup.exe` **235.7MB**（旧包 258.8MB）。
+- 安装脚本保留 `{app}\mysql` 供首次升级迁移；本地 `%LOCALAPPDATA%\XingeSingle`（data/files/license/logs/mysql）原地保留。
+- `start-services.bat` 首启逻辑：已有 SQLite 库 → 直接使用；无库但有旧 MySQL 数据 → 自动迁移（迁移到临时文件，成功才替换，失败回退种子）；都没有 → 拷贝种子。
+- `reset-data.bat` 仍是唯一清空本地数据入口；README 已改为 SQLite 说明。
+
+### 范围与已知
+- 源码已切为 SQLite 运行时；MySQL 数据源/mapper 语法不再兼容，不能再把 `dev/prod` 单独当 MySQL 用。
+- 企业版后端与本版共用同一套 SQLite 代码，SQL/CRUD 自测覆盖了主要查询；但企业版前端与安装包本轮未重新构建/回归，需单独出包验证。
+- 旧 MinIO 对象目录 `%LOCALAPPDATA%\XingeSingle\minio` 未自动转成本地文件；当前模板预览已确认在 `files` 中可读，若旧数据存在仅存于 MinIO 的对象，需额外迁移。
+- 旧 MySQL 服务和 `%LOCALAPPDATA%\XingeSingle\mysql` 保留不删；迁移成功后应用不再使用。
+
+### 验证入口
+- 种子迁移测试：`mvn -q -Dtest=SqliteMigrationTest test`（`MYSQL_DB=aimodel_seed`）。
+- 结构检查：`mvn -q -Dtest=SqliteInspectTest test`。
+- SQL 兼容：`mvn -q -Dtest=SqliteSqlTest test`。
+- 旧库升级：`mvn -q -Dtest=DbMigrateTest test`；或 `java -jar pkg/app/smartinvest.jar --migrate-db --mysql-db=aimodel_doc --seed=pkg/db/app.db --out=...`。
+
+## 2026-11-29 标书智写：应用内模块切换保留草稿、步骤和上传文件
+
+### 现象
+- 上传招标文件/解析/抽取过程中，去“模型配置”等模块再返回，标书智写回到第一步，文件丢失，必须重新上传。
+- 用户只是做一次旁路设置，却被系统当成“退出并放弃当前标书”。
+
+### 根因
+- `router/guard.ts` 的 `afterEach`：离开 `generateOutline` 到任何非 `docEditor` 页面都调用 `clearBidDraftOnExit()`，删除 IndexedDB 草稿/文件/wizard 和 sessionStorage。
+- `outline/index.vue` 的 `restoreWizard`：应用内二次进入且 URL 没有 `?step=` 时，主动 `clearWizardState()` 并回到 `step1`。
+- `router/guard.ts` 的全局 `beforeEach` 无条件 `stopAllAgentTasks()`，切换模块会停止进行中的智能体任务。
+
+### 修改
+- `router/guard.ts`
+  - 移除 `afterEach` 中的 `clearBidDraftOnExit()`。
+  - `stopAllAgentTasks()` 仅在 `/login`、`/logout` 时执行；模型配置、模板库、我的文档等内部模块切换不再停止任务。
+- `outline/index.vue`
+  - 移除 `wizardEnteredInSession` 的“二次进入清空”分支。
+  - `restoreWizard` 始终按 `query.step` → wizard 快照 → 第一步恢复；step1 自身通过 `restoreDraft` 从 IndexedDB 恢复文件。
+- 保留 `clearAllBidDraft` 供退出登录/显式清理使用；不再由普通路由切换触发。
+
+### 自测
+- 在“关键信息抽取”步骤切到“招标文件”再返回：仍停在关键信息抽取，5 个页签和内容在。
+- 在第一步上传 `draft-preserve-test.txt`，切到“招标文件”再返回：文件仍在文件列表，不需要重新上传。
+- 测试文件已从本地草稿清理，未保留在用户数据中。
+- 说明：当前默认“继续上次工作”；“新建标书/放弃草稿”的显式入口尚未新增，后续可补。
+
+## 2026-11-29 标书智写：响应依据分值与“上一步”按钮修复
+
+### 0 分问题
+- 现象：响应依据全部 0 分，偶尔有分。
+- 根因：
+  - `stepOutline.vue` 调本地 Agent 时只传 `text_input`（招标全文），没有把“评分标准”tab 的 `extractView.score` 传进去，模型无法知道分值。
+  - 前端 `applyOutlineResult` 只认 `item.分值`，字段缺失或返回 `score/分数/35分` 时被 `?? 0` 静默变成 0。
+- 修改：
+  - 前端 `runOutline` 增加 `extract_input`、`score_input`（来自 `extractView` 和 `score` tab）。
+  - `agent/prompts/outline.txt` 增加评分标准输入区，并明确：分值必须从评分标准原样复制，禁止模型自造；找不到填 null；资格审查/符合性/通用补章才填 0；总分要一致。
+  - 前端评分解析兼容 `分值/分数/score/points/"35分"`；缺失时按评分因素名称从评分标准兜底；全部技术评分项仍未识别时提示检查评分标准。
+  - 资格审查/符合性审查是“通过制”，不参与评分：卡片不再显示误导性的 `0分`，改为显示“资格项”；技术/服务/商务评分项才显示分数。
+
+### 返回按钮
+- `stepExtract` 增加“上一步”（回到文件上传/解析）。
+- `stepOutline` 增加“上一步”（回到关键信息抽取）。
+- `outline/index.vue` 的 `toStep` 同步 URL `?step=`，点“上一步”后刷新不会又跳回上一步。
+
+### 自测
+- 步骤三“大纲生成”页面加载正常，默认示例显示 10 分，“上一步”按钮可见。
+- 点“上一步”从大纲生成回到关键信息抽取；再点“上一步”回到上传页，URL 同步为无 `step`。
+- 后端使用源码 `agent/prompts` 重启，`PromptStore` 已加载新 `outline.txt`。
+- 说明：当前安装包里的旧 jar 仍是旧 prompt；正式出包时需要重新构建后端 jar 并复制到 `pkg/app`。
+
+### 2026-11-29 评分口径修正 + 编辑器返回
+- 产品确认：响应依据“分值”以智能体返回值为唯一来源。已删除前端按“评分标准”兜底/回填的逻辑，只保留字段名（分值/分数/score/points）和“35分”这类数字格式兼容；智能体返回 0 就显示 0，缺失显示“未评分”。
+- 资格审查/符合性审查本身是“通过制”，智能体返回 0 属于正常；不再修改其显示值。
+- `docEditor/index.vue` 左侧目录栏增加“‹ 返回”按钮：向导第四步返回“大纲生成”，独立打开编辑器返回“招标文件”列表。
+- 自测：从第四步编辑器点击返回，正确回到大纲生成；页面/按钮正常渲染。
+
+### 2026-11-29 按反馈恢复旧返回箭头，撤销临时返回/评分兜底
+- 恢复 `aiDocTopNav` 顶部反向箭头（逻辑取自原 `aiDocHeader`）：标书智写/编辑器点击后确认“退出后将丢失当前AI写作进度”，清空当前草稿并返回“招标文件”列表；重新进入从第一步/上传页开始，不再带旧文件、旧解析、旧大纲。
+- 撤销此前加在 `stepExtract`、`stepOutline`、编辑器目录栏的临时“上一步/返回”按钮，避免多个返回入口。
+- 点顶部“招标文件”退出 AI 写作时也会清空草稿；去“模型设置”等内部配置页仍保留当前草稿（保留之前“改设置不丢进度”的修复）。
+- 评分按要求只显示智能体返回值：已移除前端按评分标准兜底/回填；只保留 `分值/分数/score/points/"35分"` 的读取兼容。资格审查/符合性审查返回 0 属于正常。
+- 自测：
+  - 大纲页点击顶部箭头 → 确认 → 回招标文件，IndexedDB `meta/wizard` 与 session 清空。
+  - 重新进入标书智写 → 第一步上传页干净，无旧文件。
+  - 第四步编辑器正常渲染，顶部箭头可见并同样清空退出。
+  - 测试生成的空文档 844/845、测试上传文件记录已清理。

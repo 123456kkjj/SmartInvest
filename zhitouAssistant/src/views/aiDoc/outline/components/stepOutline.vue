@@ -76,7 +76,7 @@
                         @click="clickBasis(card)">
                         <div class="basis-top">
                             <span class="basis-type">{{ card.type }}</span>
-                            <span class="basis-score">{{ card.score }}分</span>
+                            <span class="basis-score">{{ card.score === null || card.score === undefined ? '未评分' : `${card.score}分` }}</span>
                         </div>
                         <div class="basis-title">{{ card.title }}</div>
                     </div>
@@ -90,6 +90,18 @@
                 <div class="panel-title">
                     <svg class="title-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 6h16M4 12h10M4 18h13"/></svg>
                     <span>技术/服务方案大纲编辑</span>
+                    <div class="panel-title-actions">
+                        <el-button class="top-next-btn" type="primary" @click="nextStep">
+                            <span>下一步</span>
+                            <svg class="next-bird" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                                <path d="M16 7h.01" stroke="#FFD23F" stroke-width="2.4"/>
+                                <path d="M3.4 18H12a8 8 0 0 0 8-8V7a4 4 0 0 0-7.28-2.3L2 20"/>
+                                <path d="m20 7 2 .5-2 .5"/>
+                                <path d="M10 18v3M14 17.75V21"/>
+                                <path d="M7 18a6 6 0 0 0 3.84-10.61"/>
+                            </svg>
+                        </el-button>
+                    </div>
                 </div>
                 <div class="panel-body" ref="rightBodyRef" @scroll="onPanelScroll"
                     v-loading="page.outlineLoading" element-loading-text="大纲生成中，请稍后...">
@@ -162,18 +174,6 @@
                 </div>
             </template>
         </el-dialog>
-        <div class="footer">
-            <el-button class="next-btn" type="primary" @click="nextStep">
-                <span>下一步</span>
-                <svg class="next-bird" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                    <path d="M16 7h.01" stroke="#FFD23F" stroke-width="2.4"/>
-                    <path d="M3.4 18H12a8 8 0 0 0 8-8V7a4 4 0 0 0-7.28-2.3L2 20"/>
-                    <path d="m20 7 2 .5-2 .5"/>
-                    <path d="M10 18v3M14 17.75V21"/>
-                    <path d="M7 18a6 6 0 0 0 3.84-10.61"/>
-                </svg>
-            </el-button>
-        </div>
     </div>
 </template>
 <script lang="ts">
@@ -906,6 +906,31 @@ export default defineComponent({
             })
             return list
         })
+        // ===== 评分标准解析：评分只能来自“评分标准”tab，不能由模型猜 =====
+        const parseScoreNumber = (value) => {
+            if (value === null || value === undefined || value === '') return null
+            if (typeof value === 'number') return Number.isFinite(value) ? value : null
+            const match = String(value).replace(/,/g, '').match(/-?\d+(?:\.\d+)?/)
+            if (!match) return null
+            const num = Number(match[0])
+            return Number.isFinite(num) ? num : null
+        }
+        const getScoreCriteria = () => {
+            let tabs: any = prop.data?.extractView
+            if (!tabs || typeof tabs !== 'object') {
+                try { tabs = parseExtractToTabs(prop.data?.extract || '') } catch (e) { tabs = null }
+            }
+            const scoreSections = Array.isArray(tabs?.score) ? tabs.score : []
+            const rows: Array<{ label: string; value: number }> = []
+            scoreSections.forEach((section) => {
+                (section?.rows || []).forEach((row) => {
+                    const label = String(row?.label || section?.title || '').trim()
+                    const value = parseScoreNumber(row?.value)
+                    if (label && value !== null) rows.push({ label, value })
+                })
+            })
+            return rows
+        }
         // 将大纲生成返回的 JSON 渲染到页面三个区域
         // 新格式：{目录名称, 目录:[{章编号,章标题,章类型,所属分卷,撰写要点,小节:[{小节编号,小节标题,撰写要点}],响应评分项}], 响应依据:[{评分因素,分值,章类型,评审性质,大纲章编号}]}
         // 旧格式：{大纲名称, 大纲:[{编号,章标题,所属部分,小节:[...],响应评分项}], 响应依据:[...]}
@@ -972,14 +997,22 @@ export default defineComponent({
             // 中间：响应依据卡片
             const colorMap: any = { '投标方案': 'blue', '投标函件': 'blue', '价格方案': 'blue', '技术方案': 'teal', '资格证明文件': 'teal', '商务方案': 'purple', '商务要求': 'purple', '服务方案': 'blue', '其他资料': 'purple' }
             const basis = Array.isArray(data.响应依据) ? data.响应依据 : []
-            state.page.basisList = basis.map((item: any, i: number) => ({
-                id: i + 1,
-                type: item.章类型 || item.部分类型 || item.所属部分 || '投标方案',
-                title: item.评分因素 || '',
-                score: item.分值 ?? 0,
-                color: colorMap[item.章类型 || item.部分类型 || item.所属部分] || 'blue',
-                chapterNo: parseInt(item.大纲章编号, 10) || 0, // 大纲章编号形如 7，联动到第X章
-            }))
+            // 评分以智能体返回值为唯一来源：只做字段名/数字格式兼容，不做任何兜底或改写。
+            state.page.basisList = basis.map((item: any, i: number) => {
+                const type = item.章类型 || item.部分类型 || item.所属部分 || '投标方案'
+                const title = item.评分因素 || ''
+                const score = parseScoreNumber(
+                    item.分值 ?? item.分数 ?? item.score ?? item.points ?? item['分值（分）']
+                )
+                return {
+                    id: i + 1,
+                    type,
+                    title,
+                    score,
+                    color: colorMap[type] || 'blue',
+                    chapterNo: parseInt(item.大纲章编号, 10) || 0, // 大纲章编号形如 7，联动到第X章
+                }
+            })
             return true
         }
         // 调用大纲生成应用：工作流方式直接调 Dify，输入为上一步标书解析出来的文本
@@ -992,6 +1025,13 @@ export default defineComponent({
                 console.warn('无上一步解析文本，跳过大纲生成')
                 return
             }
+            // 把上一步的结构化关键信息和评分标准一起传给本地 Agent；
+            // 分值只能来自 score_input，不能让模型凭空生成。
+            let extractView: any = prop.data?.extractView
+            if (!extractView || typeof extractView !== 'object') {
+                try { extractView = parseExtractToTabs(prop.data?.extract || '') } catch (e) { extractView = {} }
+            }
+            const scoreRows = getScoreCriteria()
             state.page.outlineLoading = true
             try {
                 if (!state.page.agentUser) {
@@ -1054,7 +1094,11 @@ export default defineComponent({
                         url: 'v1/workflows/run',
                         method: 'post',
                         body: {
-                            inputs: { text_input: parseText },
+                            inputs: {
+                                text_input: parseText,
+                                extract_input: JSON.stringify(extractView || {}),
+                                score_input: JSON.stringify(scoreRows || []),
+                            },
                             user: state.page.agentUser,
                             response_mode: 'streaming',
                         }
@@ -1942,5 +1986,29 @@ export default defineComponent({
     :deep(.el-button--primary) {
         border-radius: 10px;
     }
+}
+
+/* 大纲生成：拉高三栏高度 + 右上角「下一步」 */
+.outline-box {
+    min-height: calc(100vh - 230px);
+}
+.panel-title-actions {
+    margin-left: auto;
+    display: flex;
+    align-items: center;
+}
+.top-next-btn {
+    height: 32px;
+    padding: 0 16px;
+    border-radius: 9px;
+    font-size: 13px;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+.top-next-btn .next-bird {
+    width: 15px;
+    height: 15px;
+    fill: none;
 }
 </style>

@@ -13,7 +13,7 @@ import com.grgbanking.wangdao.domain.param.config.SysConfigSaveRequest;
 import com.grgbanking.wangdao.domain.param.config.SysConfigViewResp;
 import com.grgbanking.wangdao.mapper.SysConfigMapper;
 import com.grgbanking.wangdao.service.system.ISysConfigService;
-import org.junit.platform.commons.util.StringUtils;
+import cn.hutool.core.util.StrUtil;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -34,7 +34,7 @@ public class SysConfigServiceImpl extends ServiceImpl<SysConfigMapper, SysConfig
     @Override
     public List<SysConfig> queryList(PageQuerySysConfig request) {
         return this.baseMapper.selectList(Wrappers.<SysConfig>lambdaQuery()
-                .eq(StringUtils.isNotBlank(request.getParamCode()), SysConfig::getParamCode, request.getParamCode())
+                .eq(StrUtil.isNotBlank(request.getParamCode()), SysConfig::getParamCode, request.getParamCode())
                 .eq(Objects.nonNull(request.getParamType()), SysConfig::getParamType, request.getParamType())
                 .eq(Objects.nonNull(request.getStatus()), SysConfig::getStatus, request.getStatus())
         );
@@ -51,7 +51,7 @@ public class SysConfigServiceImpl extends ServiceImpl<SysConfigMapper, SysConfig
     public IPage<SysConfig> pageQuery(PageQuerySysConfig request) {
         Page<SysConfig> page = new Page<>(request.getPageNo(), request.getPageSize());
         return this.baseMapper.selectPage(page, Wrappers.<SysConfig>lambdaQuery()
-                .like(StringUtils.isNotBlank(request.getParamCode()), SysConfig::getParamCode, request.getParamCode())
+                .like(StrUtil.isNotBlank(request.getParamCode()), SysConfig::getParamCode, request.getParamCode())
                 .eq(Objects.nonNull(request.getParamType()), SysConfig::getParamType, request.getParamType())
                 .eq(Objects.nonNull(request.getStatus()), SysConfig::getStatus, request.getStatus())
         );

@@ -2,7 +2,7 @@
   <div class="gFolders">
     <input type="file" ref="fileInput" v-if="chooseType === 'file'" :accept="accept" @change="handleFolderSelect" v-show="false" />
     <input type="file" ref="fileInput" v-else-if="chooseType === 'folder'" webkitdirectory directory @change="handleFolderSelect" v-show="false" />
-    <el-button :type="btnType" :size="buttonSize" @click="triggerChange" :loading="loading">
+    <el-button :type="btnType" :size="buttonSize" :disabled="disabled" @click="triggerChange" :loading="loading">
       <el-icon><Plus /></el-icon>
       <span class="g-m-l-4">{{ title }}</span>
     </el-button>
@@ -41,6 +41,10 @@ export default defineComponent({
     btnType: {
       type: String,
       default: 'primary'
+    },
+    disabled: {
+      type: Boolean,
+      default: false
     },
   },
   setup(props, { emit }) {

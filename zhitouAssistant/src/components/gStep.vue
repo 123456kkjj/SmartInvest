@@ -1,5 +1,5 @@
 <template>
-  <div class="flow-step-title rowFlex" :class="{ 'has-sub': hasSub }">
+  <div class="flow-step-title rowFlex" :class="{ 'has-sub': hasSub, vertical: direction === 'vertical' }">
     <template v-for="(item, index) in steps" :key="index">
       <div class="flow-step-item" :class="[index <= page.maxStep && 'pointer']" @click="changeStep(index)">
         <div class="rowFlex">
@@ -26,6 +26,11 @@ export default defineComponent({
     },
     activeValue: {
       type: Number || String,
+    },
+    // horizontal（默认）| vertical（写作流程四步骤竖排）
+    direction: {
+      type: String,
+      default: 'horizontal'
     }
   },
   setup(prop, { emit }) {
@@ -187,5 +192,34 @@ export default defineComponent({
       filter: drop-shadow(0 4px 6px rgba(201, 162, 39, .3));
     }
   }
+}
+
+/* vertical step nav */
+.flow-step-title.vertical {
+  flex-direction: column;
+  align-items: flex-start;
+  width: 100%;
+}
+.flow-step-title.vertical .flow-step-item {
+  width: 100%;
+  padding: 8px 12px;
+  border-radius: 10px;
+  box-sizing: border-box;
+}
+.flow-step-title.vertical .flow-step-item.pointer:hover {
+  background: #F3FBF7;
+}
+.flow-step-title.vertical .flow-step-line {
+  width: 1px;
+  min-width: 1px;
+  height: 20px;
+  flex: none;
+  margin: 0 0 0 23px;
+  background-image: linear-gradient(180deg, #C8EFDF 0 6px, transparent 6px 12px);
+  background-size: 1px 12px;
+  background-color: transparent;
+}
+.flow-step-title.vertical .flow-step-line::after {
+  display: none;
 }
 </style>

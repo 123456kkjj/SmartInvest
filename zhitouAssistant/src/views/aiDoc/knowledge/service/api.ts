@@ -39,6 +39,13 @@ export function knowledgeRefreshStatus(params?: any) {
         data: params,
     })
 }
+/** 个人版重建本地索引 */
+export function knowledgeReindex() {
+    return request({
+        url: '/knowledge/reindex',
+        method: 'post',
+    })
+}
 /** 文件预览 */
 export function knowledgePreview(id?: any) {
     return request({

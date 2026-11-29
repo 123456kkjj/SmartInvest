@@ -2,8 +2,8 @@
     <page>
         <div class="my-files-page">
             <div class="banner">
-                <div class="banner-title">我的文档</div>
-                <div class="banner-desc">集中管理所有标书，支持在线预览编辑及导出。</div>
+                <div class="banner-title">招标文件</div>
+                <div class="banner-desc">集中管理所有招标文件，支持在线预览编辑及导出。</div>
             </div>
             <div class="search-card">
                 <searcher :columns="pageData.searchForm" v-model:form="pageData.query" @getList="getList" />

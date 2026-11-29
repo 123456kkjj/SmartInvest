@@ -26,7 +26,7 @@
 <script lang="ts">
 import pageData from "../service/pageService";
 import { defineComponent, reactive, toRefs, ref, onMounted, computed, watch } from "vue";
-import { templateEdit, templateAdd, templateClassificationTree, templateDetail } from "../service/api";
+import { templateEdit, templateAdd, templateClassificationTree, templateDetail, getTemplateContentByFileId } from "../service/api";
 import { getToken } from "@/utils/auth";
 import { ElMessage, ElForm, FormInstance, UploadProps } from "element-plus";
 import { toPage } from "@/utils/index";
@@ -82,12 +82,26 @@ export default defineComponent({
       state.btnLoading = true;
       const req = route.query.type === 'edit' ? templateEdit : templateAdd
       const sid = route.query.sid
+      const firstFile: any = state.formData.fileList?.[0]
+      // saveByFile 已把解析后的 HTML 缓存到后端，这里取回并提交
+      let templateContent = firstFile?.templateContent
+        || firstFile?.data?.templateContent
+        || (state.formData as any).templateContent
+      if (!templateContent && firstFile?.id) {
+        try {
+          const contentRes: any = await getTemplateContentByFileId(firstFile.id)
+          templateContent = contentRes?.data
+        } catch (e) {
+          console.warn('获取模板解析内容失败', e)
+        }
+      }
 
       const data = {
         // subClassificationId: [87],// state.formData.subClassificationId, //二级分类id 默认不显示
         previewPicUrl: state.formData.previewPicUrl, //预览图片文件url
         fileId: state.formData.fileList?.map(item => item?.id)?.[0], // 模板文件id当前只取一个
         templateName: state.formData.templateName,
+        templateContent,
         templateParseContent: JSON.stringify(state.formData.templateParseContent),
       }
 

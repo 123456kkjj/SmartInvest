@@ -14,7 +14,7 @@ import java.nio.charset.StandardCharsets;
 /**
  * 未激活拦截器：仅当 {@code app.license.enabled=true} 时生效。
  *
- * <p>授权为 ACTIVATED / TRIAL / DISABLED 时放行；EXPIRED / INVALID 时拦截业务接口，
+ * <p>只有 ACTIVATED / DISABLED 时放行；TRIAL / EXPIRED / INVALID 均拦截业务接口，
  * 返回 HTTP 403 + {@code {"code":4031,...}}，前端据此跳转激活页。</p>
  *
  * <p>激活、登录、机器码、静态资源等路径由 {@link LicenseGuardConfig#addInterceptors} 排除。</p>
@@ -46,7 +46,6 @@ public class LicenseGuardInterceptor implements HandlerInterceptor {
         }
         String state = status == null ? null : status.getState();
         if (LicenseService.STATE_ACTIVATED.equals(state)
-                || LicenseService.STATE_TRIAL.equals(state)
                 || LicenseService.STATE_DISABLED.equals(state)) {
             return true;
         }

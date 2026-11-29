@@ -1,11 +1,13 @@
 <template>
     <div class="app-wrapper">
         <!--左侧菜单栏（通高，含Logo）-->
-        <sidebar class="main-sidebar" sideType="aiDoc"></sidebar>
+        <sidebar class="main-sidebar" sideType="aiDoc" v-if="!isPersonalMode"></sidebar>
         <!--右侧-->
         <div class="right-wrapper">
-            <!--顶部-->
-            <Header></Header>
+            <!--个人版：一级导航改为顶部横排-->
+            <aiDocTopNav v-if="isPersonalMode" />
+            <!--顶部：个人版已用顶部一级导航，隐藏原来的返回栏，减少空白-->
+            <Header v-if="!isPersonalMode"></Header>
             <!--主体-->
             <div class="main-wrapper" :style="'height:'+clientH+'px'">
                 <!--右侧主体内容-->
@@ -23,13 +25,15 @@
 import { defineComponent, computed, ref, onMounted,watch ,reactive,toRefs} from "vue";
 import Header from './components/aiDocHeader.vue';
 import Sidebar from './components/aiDocSidebar.vue'
+import AiDocTopNav from './components/aiDocTopNav.vue'
 import Breadcrumb from './Breadcrumb.vue'
+import { isPersonalMode } from '@/utils/env'
 import { useRoute, useRouter } from 'vue-router'
 import store from '@/store'
 import '@/assets/css/layout.scss'
 export default defineComponent({
     name: "layout",
-    components: { Header, Sidebar
+    components: { Header, Sidebar, AiDocTopNav
      },
     setup() {
         const clientH = ref<any>(1000)
@@ -38,7 +42,7 @@ export default defineComponent({
         })
         const route = useRoute()
         const clientWidthResize = () => {
-            clientH.value = document.body.clientHeight - 48
+            clientH.value = document.body.clientHeight - (isPersonalMode.value ? 58 : 48)
         }
         watch(() => route, 
             (newVal, oldVal) => {
@@ -61,6 +65,7 @@ export default defineComponent({
         })
         return {
             clientH,
+            isPersonalMode,
             ...toRefs(state),
             route
         }

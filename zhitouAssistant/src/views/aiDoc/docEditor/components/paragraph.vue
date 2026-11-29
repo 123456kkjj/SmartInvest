@@ -241,7 +241,7 @@ export default defineComponent({
         },
         config: {
             header: DifyWriteApiKey,
-            url: '/v1/chat-messages',
+            url: '/api/v1/chat-messages',
             method: 'post',
             body: {
                 "response_mode": "streaming",

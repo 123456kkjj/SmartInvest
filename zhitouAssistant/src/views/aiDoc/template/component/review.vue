@@ -9,7 +9,10 @@
   >
     <div>
       <p style="text-align: center; font-size: 18px; font-weight: 500;">{{templateName}}</p>
-      <element v-html="templateContent"></element>
+      <!-- PDF/图片直接预览原始文件，避免“文档转 HTML”导致版式错乱 -->
+      <iframe v-if="isPdf" class="origin-preview" :src="previewSrc"></iframe>
+      <img v-else-if="isImage" class="origin-img" :src="previewSrc" alt="template" />
+      <element v-else v-html="templateContent"></element>
       </div>
     <template #footer>
       <el-button type="primary" :loading="pdfLoading" @click="handleExportPdf">导出PDF</el-button>
@@ -59,14 +62,34 @@ export default defineComponent({
       visible: true,
       templateContent: "",
       templateName:'',
+      fileInfo: null as any,
       pdfLoading: false,
     });
+    // 后端历史数据里 previewUrl 可能是 http://127.0.0.1:8082/...。
+    // 安装版/端口变化或服务重启时会让 iframe 直接显示“拒绝连接”，统一转成当前站点相对路径。
+    const previewSrc = computed(() => {
+      const raw = state.fileInfo?.previewUrl || state.fileInfo?.fileUrl || ''
+      if (!raw) return ''
+      try {
+        const url = new URL(raw, window.location.origin)
+        if (/^https?:$/.test(url.protocol) && ['127.0.0.1', 'localhost'].includes(url.hostname)) {
+          return `${url.pathname}${url.search}${url.hash}`
+        }
+        return raw
+      } catch (e) {
+        return raw
+      }
+    })
+    const fileExtension = computed(() => String(state.fileInfo?.extension || '').toLowerCase())
+    const isPdf = computed(() => fileExtension.value === 'pdf')
+    const isImage = computed(() => ['png', 'jpg', 'jpeg', 'bmp', 'webp', 'gif'].includes(fileExtension.value))
     const getTemplateDetail = async (id) => {
       return await templateDetail(id).then((res: any) => {
         if (res.code === 200) {
           return {
             templateContent: res?.data?.templateContent,
             templateName: res?.data?.templateName,
+            fileInfo: res?.data?.fileInfo,
           }
         }
 
@@ -80,6 +103,7 @@ export default defineComponent({
       const data = await getTemplateDetail(prop.templateId);
       state.templateContent = data.templateContent|| [];
       state.templateName = data.templateName|| '';
+      state.fileInfo = (data as any).fileInfo || null;
     }
 
     const handleClose = () => {
@@ -109,6 +133,9 @@ export default defineComponent({
     });
     return {
       ...toRefs(state),
+      previewSrc,
+      isPdf,
+      isImage,
       // pageData,
       // toPage,
       handleClose,
@@ -119,4 +146,16 @@ export default defineComponent({
   }
 });
 </script>
-<style lang="scss" scoped></style>
+<style lang="scss" scoped>
+.origin-preview {
+  width: 100%;
+  height: 72vh;
+  border: 0;
+  background: #F7F9FB;
+}
+.origin-img {
+  max-width: 100%;
+  display: block;
+  margin: 0 auto;
+}
+</style>

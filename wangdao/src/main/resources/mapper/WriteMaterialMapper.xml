@@ -13,7 +13,7 @@
         FROM
             write_material t
         LEFT JOIN
-            write_material a ON a.material_type = 2 AND a.path LIKE CONCAT(t.path, '%')
+            write_material a ON a.material_type = 2 AND a.path LIKE t.path || '%'
         <where>
             t.material_type = 1
             <if test="folderIds != null and folderIds.size > 0 ">

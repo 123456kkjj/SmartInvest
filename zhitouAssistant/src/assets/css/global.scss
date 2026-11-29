@@ -1078,8 +1078,26 @@ a:hover {
   border: none;
   overflow: hidden;
   padding-bottom: 24px;
-  background: url('@/assets/images/dialog_bg.png') no-repeat right bottom / 140px auto,
-    linear-gradient(180deg, #E8F3FF 0%, #F7FBFF 100%);
+  position: relative;
+  background: linear-gradient(180deg, #F1FBF7 0%, #FBFEFC 100%);
+
+  /* 信鸽水印背景 */
+  &::before {
+    content: "";
+    position: absolute;
+    right: -18px;
+    bottom: -26px;
+    width: 170px;
+    height: 170px;
+    background: url('@/assets/img/brand/xinge-pigeon.svg') no-repeat center / contain;
+    opacity: .10;
+    pointer-events: none;
+  }
+
+  > * {
+    position: relative;
+    z-index: 1;
+  }
 
   .el-message-box__title {
     font-size: 16px;

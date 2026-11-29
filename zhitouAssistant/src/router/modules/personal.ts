@@ -14,7 +14,7 @@ export default [
       {
         name: 'personalLlmModelConfig',
         path: '/personal/modelConfig/index',
-        component: () => import('@/views/system/llmModelConfig/index.vue'),
+        component: () => import('@/views/system/llmModelConfig/ModelSettings.vue'),
       }
     ]
   }

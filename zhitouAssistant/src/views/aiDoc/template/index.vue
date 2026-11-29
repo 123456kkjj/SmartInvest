@@ -1,15 +1,17 @@
 <template>
     <div class="box">
         <div>
-          <gPageBrand title="商务素材" desc="覆盖常用写作场景，提供丰富多样的标准化写作框架和格式指南。"></gPageBrand>
+          <gPageBrand title="模板库" desc="覆盖常用写作场景，提供丰富多样的标准化写作框架和格式指南。"></gPageBrand>
         </div>
         <div class="content">
             <div class="g-m-b-10 header">
-                <titler text="商务素材">
+                <titler text="模板库">
                   <template #title-other>
                     <span>(总量:{{ formatNumberSeparator(pageData.tableData.total) }}个)</span>
                   </template>
                   <template #title-right>
+                    <div class="title-actions">
+                    <el-button class="upload-btn" type="primary" @click="handleComponent('upload')">上传模板</el-button>
                     <!-- 搜索框 -->
                     <div class="search-box">
                       <el-input
@@ -25,6 +27,7 @@
                           <el-icon class="el-input__icon pointer" @click="searchHandle"><search /></el-icon>
                         </template>
                       </el-input>
+                    </div>
                     </div>
                   </template>
                 </titler>
@@ -552,4 +555,17 @@ export default defineComponent({
   .el-table__body tr:hover > td.el-table__cell { background: #ECFDF7; }
 }
 .op-link { color: #00795C; }
+
+.header .upload-btn {
+  margin-right: 12px;
+}
+
+.title-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.header .upload-btn {
+  margin-right: 0;
+}
 </style>

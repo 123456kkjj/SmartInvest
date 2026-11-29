@@ -75,6 +75,7 @@
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-test</artifactId>
+            <scope>test</scope>
         </dependency>
 
         <dependency>
@@ -103,12 +104,6 @@
             <version>8.0.29</version>
         </dependency>
 
-        <!-- alibaba druid连接池-->
-        <dependency>
-            <groupId>com.alibaba</groupId>
-            <artifactId>druid-spring-boot-starter</artifactId>
-            <version>1.2.11</version>
-        </dependency>
         <dependency>
             <groupId>com.alibaba</groupId>
             <artifactId>transmittable-thread-local</artifactId>
@@ -139,31 +134,25 @@
             <version>1.18.24</version>
         </dependency>
 
-        <!-- swagger3-->
+        <!-- 仅保留 Swagger 注解；生产包不再引入 Springfox 运行时与 Knife4j UI -->
         <dependency>
-            <groupId>io.springfox</groupId>
-            <artifactId>springfox-boot-starter</artifactId>
-            <version>3.0.0</version>
+            <groupId>io.swagger</groupId>
+            <artifactId>swagger-annotations</artifactId>
+            <version>1.5.20</version>
         </dependency>
-        <!--swagger3 ui 界面 个人喜好-->
         <dependency>
-            <groupId>com.github.xiaoymin</groupId>
-            <artifactId>knife4j-spring-ui</artifactId>
-            <version>3.0.3</version>
+            <groupId>io.swagger.core.v3</groupId>
+            <artifactId>swagger-annotations</artifactId>
+            <version>2.1.2</version>
         </dependency>
 
         <!-- io常用工具类：统一使用下方 2.15.0，避免重复依赖导致新版 Maven 报错 -->
 
-        <!-- 文件上传工具类 -->
+        <!-- 本地文件存储仍复用少量 S3 model 类；只保留 S3 SDK，去掉 EC2/MinIO/Spring Cloud AWS -->
         <dependency>
-            <groupId>io.awspring.cloud</groupId>
-            <artifactId>spring-cloud-starter-aws</artifactId>
-            <version>2.4.2</version>
-        </dependency>
-        <dependency>
-            <groupId>io.minio</groupId>
-            <artifactId>minio</artifactId>
-            <version>8.0.3</version>
+            <groupId>com.amazonaws</groupId>
+            <artifactId>aws-java-sdk-s3</artifactId>
+            <version>1.12.687</version>
         </dependency>
 
         <!-- excel工具 -->
@@ -178,10 +167,96 @@
             <version>2.0.71</version>
         </dependency>
 
+        <!-- 代码中直接使用（zip/utils.Lists），原由 hadoop 传递引入，排除后需显式声明 -->
+        <dependency>
+            <groupId>org.apache.commons</groupId>
+            <artifactId>commons-compress</artifactId>
+            <version>1.21</version>
+        </dependency>
+
+        <!-- SQLite（个人版嵌入式数据库） -->
+        <dependency>
+            <groupId>org.xerial</groupId>
+            <artifactId>sqlite-jdbc</artifactId>
+            <version>3.45.3.0</version>
+        </dependency>
+        <!-- Mockito 的编译期传递依赖；显式声明为 provided，避免进入 Spring Boot 可执行 jar -->
+        <dependency>
+            <groupId>net.bytebuddy</groupId>
+            <artifactId>byte-buddy</artifactId>
+            <version>1.12.12</version>
+            <scope>provided</scope>
+        </dependency>
+
         <dependency>
             <groupId>io.milvus</groupId>
             <artifactId>milvus-sdk-java</artifactId>
             <version>2.4.0</version>
+            <exclusions>
+                <!-- SDK 自带的测试容器依赖，运行期不需要 -->
+                <exclusion>
+                    <groupId>org.testcontainers</groupId>
+                    <artifactId>milvus</artifactId>
+                </exclusion>
+                <exclusion>
+                    <groupId>org.testcontainers</groupId>
+                    <artifactId>junit-jupiter</artifactId>
+                </exclusion>
+                <!-- 个人版不使用 Milvus，以下大数据/压缩传递依赖代码中 0 引用，直接排除 -->
+                <exclusion>
+                    <groupId>org.apache.hadoop</groupId>
+                    <artifactId>hadoop-client</artifactId>
+                </exclusion>
+                <exclusion>
+                    <groupId>org.apache.parquet</groupId>
+                    <artifactId>parquet-hadoop</artifactId>
+                </exclusion>
+                <exclusion>
+                    <groupId>org.apache.avro</groupId>
+                    <artifactId>avro</artifactId>
+                </exclusion>
+                <exclusion>
+                    <groupId>org.apache.curator</groupId>
+                    <artifactId>curator-client</artifactId>
+                </exclusion>
+                <exclusion>
+                    <groupId>org.apache.curator</groupId>
+                    <artifactId>curator-framework</artifactId>
+                </exclusion>
+                <exclusion>
+                    <groupId>org.apache.zookeeper</groupId>
+                    <artifactId>zookeeper</artifactId>
+                </exclusion>
+                <exclusion>
+                    <groupId>com.github.luben</groupId>
+                    <artifactId>zstd-jni</artifactId>
+                </exclusion>
+                <!-- Parquet 实现类即使排除 parquet-hadoop 仍会被单独传递引入，代码 0 引用 -->
+                <exclusion>
+                    <groupId>org.apache.parquet</groupId>
+                    <artifactId>parquet-avro</artifactId>
+                </exclusion>
+                <exclusion>
+                    <groupId>org.apache.parquet</groupId>
+                    <artifactId>parquet-column</artifactId>
+                </exclusion>
+                <exclusion>
+                    <groupId>org.apache.parquet</groupId>
+                    <artifactId>parquet-common</artifactId>
+                </exclusion>
+                <exclusion>
+                    <groupId>org.apache.parquet</groupId>
+                    <artifactId>parquet-encoding</artifactId>
+                </exclusion>
+                <exclusion>
+                    <groupId>org.apache.parquet</groupId>
+                    <artifactId>parquet-format-structures</artifactId>
+                </exclusion>
+                <exclusion>
+                    <groupId>org.apache.yetus</groupId>
+                    <artifactId>audience-annotations</artifactId>
+                </exclusion>
+            </exclusions>
         </dependency>
 
 
@@ -367,6 +442,112 @@
                         <exclude>
                             <groupId>org.projectlombok</groupId>
                             <artifactId>lombok</artifactId>
+                        </exclude>
+                        <!-- 测试/IDE 依赖，运行期不需要 -->
+                        <exclude>
+                            <groupId>net.bytebuddy</groupId>
+                            <artifactId>byte-buddy</artifactId>
+                        </exclude>
+                        <!-- Milvus SDK 的批量写入附带 MinIO/Azure/Snappy；个人版 MILVUS_ENABLED=false，不打包 -->
+                        <exclude>
+                            <groupId>io.minio</groupId>
+                            <artifactId>minio</artifactId>
+                        </exclude>
+                        <exclude>
+                            <groupId>com.azure</groupId>
+                            <artifactId>azure-storage-blob</artifactId>
+                        </exclude>
+                        <exclude>
+                            <groupId>com.azure</groupId>
+                            <artifactId>azure-storage-common</artifactId>
+                        </exclude>
+                        <exclude>
+                            <groupId>com.azure</groupId>
+                            <artifactId>azure-storage-internal-avro</artifactId>
+                        </exclude>
+                        <exclude>
+                            <groupId>com.azure</groupId>
+                            <artifactId>azure-core</artifactId>
+                        </exclude>
+                        <exclude>
+                            <groupId>com.squareup.okhttp3</groupId>
+                            <artifactId>okhttp</artifactId>
+                        </exclude>
+                        <exclude>
+                            <groupId>com.squareup.okio</groupId>
+                            <artifactId>okio</artifactId>
+                        </exclude>
+                        <exclude>
+                            <groupId>org.xerial.snappy</groupId>
+                            <artifactId>snappy-java</artifactId>
+                        </exclude>
+                        <exclude>
+                            <groupId>org.bouncycastle</groupId>
+                            <artifactId>bcprov-jdk18on</artifactId>
+                        </exclude>
+                        <exclude>
+                            <groupId>com.carrotsearch.thirdparty</groupId>
+                            <artifactId>simple-xml-safe</artifactId>
+                        </exclude>
+                        <exclude>
+                            <groupId>com.azure</groupId>
+                            <artifactId>azure-identity</artifactId>
+                        </exclude>
+                        <exclude>
+                            <groupId>com.azure</groupId>
+                            <artifactId>azure-json</artifactId>
+                        </exclude>
+                        <exclude>
+                            <groupId>com.azure</groupId>
+                            <artifactId>azure-core-http-netty</artifactId>
+                        </exclude>
+                        <exclude>
+                            <groupId>com.microsoft.azure</groupId>
+                            <artifactId>msal4j</artifactId>
+                        </exclude>
+                        <exclude>
+                            <groupId>com.fasterxml.jackson.dataformat</groupId>
+                            <artifactId>jackson-dataformat-xml</artifactId>
+                        </exclude>
+                        <exclude>
+                            <groupId>com.fasterxml.woodstox</groupId>
+                            <artifactId>woodstox-core</artifactId>
+                        </exclude>
+                        <exclude>
+                            <groupId>org.codehaus.woodstox</groupId>
+                            <artifactId>stax2-api</artifactId>
+                        </exclude>
+                        <exclude>
+                            <groupId>io.netty</groupId>
+                            <artifactId>netty-tcnative-boringssl-static</artifactId>
+                        </exclude>
+                        <exclude>
+                            <groupId>io.netty</groupId>
+                            <artifactId>netty-tcnative-classes</artifactId>
+                        </exclude>
+                        <exclude>
+                            <groupId>net.java.dev.jna</groupId>
+                            <artifactId>jna</artifactId>
+                        </exclude>
+                        <exclude>
+                            <groupId>com.sun.jna</groupId>
+                            <artifactId>jna</artifactId>
+                        </exclude>
+                        <exclude>
+                            <groupId>org.apache.logging.log4j</groupId>
+                            <artifactId>log4j-core</artifactId>
+                        </exclude>
+                        <exclude>
+                            <groupId>org.apache.logging.log4j</groupId>
+                            <artifactId>log4j-api</artifactId>
+                        </exclude>
+                        <exclude>
+                            <groupId>org.apache.logging.log4j</groupId>
+                            <artifactId>log4j-slf4j-impl</artifactId>
+                        </exclude>
+                        <exclude>
+                            <groupId>org.apache.logging.log4j</groupId>
+                            <artifactId>log4j-to-slf4j</artifactId>
                         </exclude>
                     </excludes>
                 </configuration>

@@ -20,9 +20,12 @@ const syncAppMode = async () => {
 // 个人版自动登录只尝试一次，避免失败后死循环
 let autoLoginTried = false
 
-// 路由切换（含浏览器返回/前进）：放弃并停止进行中的智能体响应
+// 只有明确退出登录/关闭会话才停止正在执行的智能体任务；
+// 在应用内切换到模型配置、模板库等模块时，必须保留当前标书工作区和后台任务。
 router.beforeEach((to, from, next) => {
-    stopAllAgentTasks()
+    if (to.path === '/login' || to.path === '/logout') {
+        stopAllAgentTasks()
+    }
     next()
 })
 
@@ -30,10 +33,14 @@ router.beforeEach(async (to, from, next) => {
     // 开启进度条
     NProgress.start()
 
-    // 授权检查（单机版）：未激活/已过期时，除激活页外统一跳激活页
+    // 个人版首次进入先展示授权页（机器码 / 激活码 / 试用剩余天数），
+    // 用户点“进入系统”后才进入业务页；同一窗口内不重复拦截。
+
+    // 授权检查（单机版）：TRIAL 也不允许进入业务页，必须先提交激活码。
+    // 只有 ACTIVATED（有效授权）和 DISABLED（开发模式）放行。
     if (to.path !== '/activate') {
         const license = await loadLicenseStatus()
-        if (license && (license.state === 'EXPIRED' || license.state === 'INVALID')) {
+        if (license && !['ACTIVATED', 'DISABLED'].includes(license.state)) {
             NProgress.done()
             next('/activate')
             return
@@ -113,12 +120,12 @@ router.beforeEach(async (to, from, next) => {
 });
 
 router.afterEach((to, from) => {
-    // 结束进度条
+    // 结束进度条。
+    // 恢复到“招标文件”列表属于明确退出 AI 写作，清掉旧文件/解析/向导；
+    // 去模型设置等内部配置页则保留草稿，避免改个设置就丢失当前工作。
     NProgress.done()
-    // 离开“招标文件解析/写作向导”到其他页面（返回我的文档、浏览器返回、退出等）视为放弃本次任务，
-    // 清空本地草稿与会话缓存，避免下次进入还挂着上次的文件；
-    // 进入标书智写编辑器属于正常流程，不清；刷新页面不走路由钩子，仍可恢复进度
-    if (from.name === 'generateOutline' && to.name !== 'docEditor') {
+    const fromWriting = from.name === 'generateOutline' || from.name === 'docEditor'
+    if (fromWriting && to.path === '/aiDoc/myFiles') {
         clearBidDraftOnExit()
     }
 });

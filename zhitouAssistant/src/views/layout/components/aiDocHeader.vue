@@ -17,7 +17,7 @@
             <div class="iconBtn g-m-r-20" @click="toManage" v-if="isAdmin">
                 <img class="icon-setting g-m-r-4" src="@/assets/img/aiDoc/tender/icon_setting.png" alt="" /><span>后台管理</span>
             </div>
-            <div class="username g-flex">
+            <div class="username g-flex" v-if="!isPersonal">
                 <el-dropdown>
                     <div class="user-info">
                         <img class="avatar" src="@/assets/img/layout/head.png" alt="" />
@@ -25,9 +25,6 @@
                     </div>
                     <template #dropdown>
                         <el-dropdown-menu>
-                            <el-dropdown-item v-if="isPersonal" @click="toModelConfig">
-                                模型配置
-                            </el-dropdown-item>
                             <el-dropdown-item @click="logOut">
                                 退出
                             </el-dropdown-item>

@@ -124,6 +124,11 @@ public class LicenseService {
     }
 
     private LicenseStatus evaluateTrial(LicenseStatus status) {
+        // 试用天数为 0 表示不留试用期：首次安装即要求激活，文案不应出现“试用已到期”
+        if (properties.getTrialDays() <= 0) {
+            status.setTrialDaysLeft(0);
+            return fill(status, STATE_EXPIRED, "软件未激活，请输入激活码");
+        }
         TrialRecord trial = store.readOrCreateTrial();
         long elapsedDays = Math.max(0, (nowSeconds() - trial.getFirstStartAt()) / 86400);
         int left = properties.getTrialDays() - (int) elapsedDays;

@@ -1,7 +1,7 @@
 <template>
     <el-dialog v-model="visible" title="选择知识库" width="520px" class="lib-dialog" :close-on-click-modal="false" append-to-body>
         <div class="modal-card">
-            <div class="ks-tip">可选择知识库中的文件或文件夹，生成时将按所选内容检索引用；不选择则直接生成</div>
+            <div class="ks-tip">仅显示已完成索引的知识库文件；生成时将按所选内容检索引用，不选择则直接生成</div>
             <div class="ks-tree">
                 <el-tree v-if="visible" ref="treeRef" lazy show-checkbox node-key="id" :props="treeProps" :load="loadNode"
                     :default-expand-all="false">
@@ -71,7 +71,8 @@ export default defineComponent({
                 const list = res.data || []
                 console.log('[knowledge] 知识库节点加载:', parentId, '数量:', list.length, list)
                 const folder = list.filter(item => item.nodeType === 1)
-                const file = list.filter(item => item.nodeType === 2)
+                // 只有已完成本地/远端索引的文件才允许被生成流程引用
+                const file = list.filter(item => item.nodeType === 2 && item.indexStatus === 2)
                 resolve([...folder, ...file])
             }).catch((e) => {
                 console.warn('[knowledge] 知识库节点加载失败:', parentId, e)
@@ -95,6 +96,10 @@ export default defineComponent({
             const length = normalizeLength()
             if (length === null) return
             const checked = treeRef.value?.getCheckedKeys() || []
+            if (!checked.length) {
+                ElMessage.warning('请至少选择一个已完成索引的知识库文件或文件夹')
+                return
+            }
             state.visible = false
             emit('generate', state.node, checked, length)
         }
@@ -170,8 +175,10 @@ export default defineComponent({
 .el-dialog.lib-dialog {
     border-radius: 12px;
     overflow: hidden;
-    background: url('~@/assets/images/dialog_bg.png') no-repeat right bottom / 180px auto,
-        linear-gradient(180deg, #E8F3FF 0%, #F7FBFF 100%);
+    background:
+        linear-gradient(180deg, rgba(255, 255, 255, .55), rgba(255, 255, 255, .72)),
+        url('~@/assets/img/brand/xinge-pigeon.svg') no-repeat right -10px bottom -14px / 170px auto,
+        linear-gradient(180deg, #F1FBF7 0%, #FBFEFC 100%);
 
     .el-dialog__header {
         padding: 16px 20px 12px;

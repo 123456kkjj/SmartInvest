@@ -153,7 +153,10 @@ public class ChatLibraryServiceImpl extends ServiceImpl<ChatLibraryMapper, ChatL
                 .le(Objects.nonNull(request.getPublishDateEnd()), ChatLibrary::getPublishDate, request.getPublishDateEnd())
                 // 针对publish_org字段会有"民政部 公安部 财政部 劳动和社会保障部 建设部 卫生部"的值
                 // 条件为"民政部"时，能查出"民政部"、"民政部 公安部 财政部"，不能查出"中国民政部"
-                .apply(StringUtils.isNotBlank(request.getPublishOrg()), "FIND_IN_SET({0}, REPLACE(publish_org, ' ', ','))", request.getPublishOrg())
+                // SQLite 兼容：逗号分隔包含判断（等价 FIND_IN_SET）
+                .apply(StringUtils.isNotBlank(request.getPublishOrg()),
+                        "instr(',' || replace(publish_org, ' ', ',') || ',', ',' || {0} || ',') > 0",
+                        request.getPublishOrg())
                 .orderByAsc(ChatLibrary::getId)
         );
         Page<GetChatLibraryListResponse> result = new Page<>(entityPage.getCurrent(), entityPage.getSize(), entityPage.getTotal());

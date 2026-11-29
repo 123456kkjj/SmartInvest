@@ -11,9 +11,19 @@ if "%~1"=="" (
 set MC=%~1
 set CUST=%~2
 set DAYS=%~3
-if "%DAYS%"=="" set DAYS=0
+rem Shorthand: sign-license.bat ^<machineCode^> ^<days^>
+if "%DAYS%"=="" (
+  echo(%CUST%| findstr /r "^[0-9][0-9]*$" >nul
+  if not errorlevel 1 (
+    set "DAYS=%CUST%"
+    set "CUST=-"
+  )
+)
+if "%CUST%"=="" set CUST=-
+if "%DAYS%"=="" set DAYS=3
 set LIC=%~4
 if "%LIC%"=="" set LIC=LIC-%RANDOM%%RANDOM%
+echo Customer=%CUST% Days=%DAYS%
 
 set WANGDAO=%~dp0..
 set PROJECT=%~dp0..\..
@@ -36,3 +46,4 @@ if not exist "%LICENSE_PRIVATE_KEY%" (
 
 java -cp "target\classes;target\dependency\*" com.grgbanking.wangdao.base.license.tool.LicenseGenerator "%LICENSE_PRIVATE_KEY%" "%MC%" "%CUST%" %DAYS% "%LIC%"
 endlocal
+

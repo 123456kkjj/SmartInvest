@@ -32,6 +32,11 @@ public final class LicenseGenerator {
 
         String machineCode = args[1].trim();
         String customer = args.length > 2 ? args[2] : "";
+        // PowerShell 5 会将空字符串参数丢弃，导致 days 左移成 customer。
+        // 脚本用 "-" 表示“客户名留空”，避免 3 天被误签成永久。
+        if ("-".equals(customer)) {
+            customer = "";
+        }
         int days = args.length > 3 ? Integer.parseInt(args[3]) : 0;
         String licenseId = args.length > 4 ? args[4] : "LIC-" + System.currentTimeMillis();
 

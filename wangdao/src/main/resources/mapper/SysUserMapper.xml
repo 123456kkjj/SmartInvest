@@ -22,25 +22,25 @@
         u.data_identify AS dataIdentify,
         u.create_time AS createTime,
         u.remark AS remark,
-        GROUP_CONCAT(m.model_name ORDER BY m.model_name) AS modelAuth
+        GROUP_CONCAT(m.model_name) AS modelAuth
         FROM sys_user u
         LEFT JOIN chat_auth a ON u.id = a.user_id
         LEFT JOIN chat_model m ON a.model_id = m.id
         <where>
             <if test="query.username != null">
-                AND u.username LIKE CONCAT('%',#{query.username},'%')
+                AND u.username LIKE '%' || #{query.username} || '%'
             </if>
             <if test="query.nickName != null">
-                AND REPLACE(u.nick_name, ' ', '') LIKE CONCAT('%', #{query.nickName}, '%')
+                AND REPLACE(u.nick_name, ' ', '') LIKE '%' || #{query.nickName} || '%'
             </if>
             <if test="query.workNum != null">
-                AND u.work_num LIKE CONCAT('%',#{query.workNum},'%')
+                AND u.work_num LIKE '%' || #{query.workNum} || '%'
             </if>
             <if test="query.dept != null">
-                AND u.dept LIKE CONCAT('%',#{query.dept},'%')
+                AND u.dept LIKE '%' || #{query.dept} || '%'
             </if>
             <if test="query.phone != null">
-                AND u.phone LIKE CONCAT('%',#{query.phone},'%')
+                AND u.phone LIKE '%' || #{query.phone} || '%'
             </if>
             <if test="query.dataSource != null">
                 AND u.data_source = #{query.dataSource}

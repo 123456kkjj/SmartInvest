@@ -1,7 +1,7 @@
 <template>
     <div class="outline-bg columnFlex">
         <div class="step-box" :class="[page.activeStep === 'step3' && 'step-box-4']">
-            <g-step class="step" :steps="page.steps" v-model:activeValue="page.activeStep" @changeStep="changeStep"></g-step>
+            <g-step class="step" direction="vertical" :steps="page.steps" v-model:activeValue="page.activeStep" @changeStep="changeStep"></g-step>
         </div>
         <div class="content" :class="[page.activeStep === 'step3' && 'content-4']">
             <!-- 刷新后先恢复上次编辑进度（步骤/文件/抽取结果/大纲），避免回到第一步重新上传 -->
@@ -36,11 +36,7 @@ import stepOutline from './components/stepOutline.vue'
 // import step5 from './components/step5.vue'
 import step6 from '../../aiDoc/docEditor/index.vue'
 import getThemeConfig from '@/theme/index'
-import { loadDraftMeta, loadDraftBlob, saveWizardState, loadWizardState, clearWizardState } from './components/service/draftStore'
-
-// 模块级标记：本次页面会话是否已进入过向导。
-// 整页加载（F5/重新打开）后首次进入才恢复上次进度；应用内退出再点菜单进入视为新任务，回到第一步。
-let wizardEnteredInSession = false
+import { loadDraftMeta, loadDraftBlob, saveWizardState, loadWizardState } from './components/service/draftStore'
 
 export default defineComponent({
     components: {
@@ -124,6 +120,14 @@ export default defineComponent({
         const toStep = (step) => {
             state.page.isChangeStep = true
             state.page.activeStep = step
+            // 同步 URL 的 step，避免用户点“上一步”后刷新又跳回上一步
+            const query = { ...route.query }
+            if (step === 'step1') {
+                delete query.step
+            } else {
+                query.step = step
+            }
+            router.replace({ path: route.path, query }).catch(() => {})
         }
         const submit = () => {
             cacheForm()
@@ -157,28 +161,17 @@ export default defineComponent({
             clearTimeout(wizardTimer)
             wizardTimer = setTimeout(saveWizard, 600)
         }
-        // 恢复上次进度：query.step 优先 → 向导快照记录的步骤 → 第一步
+        // 恢复上次进度：query.step 优先 → 向导快照记录的步骤 → 第一步。
+        // 应用内去模型配置/模板库/我的文档再返回时，必须继续上次工作，不能在重新进入时清空。
         const restoreWizard = async () => {
-            // 只有整页加载后的首次进入才恢复；应用内重新进入向导从第一步（文档解析/上传）开始
-            const isFirstEnterInSession = !wizardEnteredInSession
-            wizardEnteredInSession = true
-            let targetStep = String(route.query.step || '')
-            if (!WIZARD_STEPS.includes(targetStep)) targetStep = ''
-            if (!targetStep && !isFirstEnterInSession) {
-                // 主动重新进入：清掉上次的步骤快照，避免再次刷新时跳回旧步骤
-                clearWizardState().catch(e => console.warn('[wizard] 清理向导进度失败', e))
-                state.page.activeStep = 'step1'
-                setMenuByStep('step1')
-                wizardReady = true
-                saveWizard()
-                return
-            }
             let wizard: any = null
             try {
                 wizard = await loadWizardState()
             } catch (e) {
                 console.warn('[wizard] 读取向导进度失败', e)
             }
+            let targetStep = String(route.query.step || '')
+            if (!WIZARD_STEPS.includes(targetStep)) targetStep = ''
             if (!targetStep && WIZARD_STEPS.includes(wizard?.activeStep)) targetStep = wizard.activeStep
             if (!targetStep) targetStep = 'step1'
             // 表单结果：向导快照优先，缺失字段用旧的 sessionStorage 缓存兜底
@@ -364,15 +357,7 @@ export default defineComponent({
     border-radius: 18px;
     box-shadow: 0 1px 0 rgba(255, 255, 255, .9) inset, 0 18px 34px -30px rgba(7, 86, 66, .4);
     overflow: hidden;
-    &::before {
-        content: "";
-        position: absolute;
-        left: 0;
-        right: 0;
-        top: 0;
-        height: 3px;
-        background: linear-gradient(90deg, #00795C 0%, #00A97F 22%, #4BE3BF 44%, #E8C36A 68%, #C9A227 84%, #E2552B 100%);
-    }
+    /* 顶部装饰横线已移除 */
     .step {
         width: 940px;
     }
@@ -420,5 +405,67 @@ export default defineComponent({
         background-color: transparent;
         height: 1px;
     }
+}
+
+/* personal: vertical step nav as left rail */
+.outline-bg {
+  flex-direction: row !important;
+  align-items: stretch;
+}
+.step-box,
+.step-box.step-box-4 {
+  width: 236px !important;
+  min-width: 236px;
+  margin: 12px 0 12px 12px !important;
+  padding: 18px 14px !important;
+  height: calc(100% - 24px);
+  box-sizing: border-box;
+  overflow-y: auto;
+}
+.step-box :deep(.flow-step-title) {
+  width: 100% !important;
+}
+.content,
+.content.content-4 {
+  width: auto !important;
+  flex: 1;
+  margin: 12px !important;
+  min-width: 0;
+}
+
+/* distribute the 4 vertical steps evenly across the left rail */
+.step-box :deep(.flow-step-title.vertical) {
+  height: auto;
+}
+.step-box :deep(.flow-step-title.vertical) .flow-step-line {
+  flex: 0 0 auto;
+  height: 36px;
+  min-height: 0;
+}
+
+/* pigeon watermark background for the left step rail */
+.step-box {
+  position: relative;
+  overflow: hidden;
+  background:
+    radial-gradient(240px 180px at 50% 112%, rgba(0, 169, 127, .10), rgba(0, 169, 127, 0) 72%),
+    linear-gradient(180deg, #FFFFFF 0%, #F3FBF7 100%) !important;
+}
+.step-box::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: -14px;
+  width: 190px;
+  height: 190px;
+  transform: translateX(-50%);
+  background: url('~@/assets/img/brand/xinge-pigeon.svg') no-repeat center / contain;
+  opacity: .07;
+  pointer-events: none;
+  z-index: 0;
+}
+.step-box > * {
+  position: relative;
+  z-index: 1;
 }
 </style>

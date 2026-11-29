@@ -24,7 +24,7 @@ import com.grgbanking.wangdao.mapper.ChatRecordMapper;
 import com.grgbanking.wangdao.service.chat.IChatRecordService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.assertj.core.util.Lists;
+import com.google.common.collect.Lists;
 import org.springframework.stereotype.Service;
 
 import javax.validation.constraints.NotNull;

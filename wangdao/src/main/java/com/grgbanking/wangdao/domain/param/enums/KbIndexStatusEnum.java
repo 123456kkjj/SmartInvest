@@ -29,7 +29,11 @@ public enum KbIndexStatusEnum {
     /**
      * 失败
      */
-    FAILED(3, "失败");
+    FAILED(3, "失败"),
+    /**
+     * 未索引（个人版本地文件尚未建立向量索引）
+     */
+    UNINDEXED(4, "未索引");
 
     private final Integer status;
     private final String text;

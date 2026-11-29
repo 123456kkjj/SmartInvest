@@ -27,7 +27,7 @@
                 AND n.parent_id = #{req.parentId}
             </if>
             <if test="req.fileName != null and req.fileName != ''">
-                AND n.node_name LIKE CONCAT('%', #{req.fileName}, '%')
+                AND n.node_name LIKE '%' || #{req.fileName} || '%'
             </if>
         </where>
         ORDER BY n.node_type ASC, n.create_time DESC
@@ -42,7 +42,7 @@
         FROM
         kb_node t
         LEFT JOIN
-        kb_node a ON a.node_type = 2 AND a.path LIKE CONCAT(t.path, '%')
+        kb_node a ON a.node_type = 2 AND a.path LIKE t.path || '%'
         <where>
             t.node_type = 1
             <if test="folderIds != null and folderIds.size > 0">

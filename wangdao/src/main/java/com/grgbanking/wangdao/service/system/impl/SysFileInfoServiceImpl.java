@@ -7,8 +7,8 @@ import com.amazonaws.auth.policy.Policy;
 import com.amazonaws.auth.policy.Principal;
 import com.amazonaws.auth.policy.Statement;
 import com.amazonaws.auth.policy.actions.S3Actions;
-import com.amazonaws.services.s3.AmazonS3;
 import com.amazonaws.services.s3.model.*;
+import com.grgbanking.wangdao.base.storage.LocalFileStorage;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.core.toolkit.StringUtils;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
@@ -64,17 +64,17 @@ import java.util.UUID;
 public class SysFileInfoServiceImpl extends ServiceImpl<SysFileInfoMapper, SysFileInfo> implements ISysFileInfoService {
 
     private final SysFileInfoConverter baseConverter;
-    private final AmazonS3 amazonS3;
+    private final LocalFileStorage fileStorage;
     private final MinioPropertiesConfig minioPropertiesConfig;
 
     @Override
     public List<Bucket> getBuckets() {
-        return amazonS3.listBuckets();
+        return fileStorage.listBuckets();
     }
 
     @Override
     public String getEndpoint() {
-        return minioPropertiesConfig.getEndpoint();
+        return fileStorage.publicBase();
     }
 
     @PostConstruct
@@ -89,23 +89,23 @@ public class SysFileInfoServiceImpl extends ServiceImpl<SysFileInfoMapper, SysFi
 
     @Override
     public void createBucket(@NonNull String bucketName) {
-        if (amazonS3.doesBucketExistV2(bucketName)) {
+        if (fileStorage.doesBucketExistV2(bucketName)) {
             return;
         }
 
         CreateBucketRequest request = new CreateBucketRequest(bucketName);
         request.setCannedAcl(CannedAccessControlList.PublicRead);
-        amazonS3.createBucket(request);
+        fileStorage.createBucket(request);
 
         // 自定义规则 -public桶禁止在直接访问桶位置时列出所有文件url
         String customPolicyText = this.getPublicPolicy(bucketName);
-        amazonS3.setBucketPolicy(bucketName, customPolicyText);
+        fileStorage.setBucketPolicy(bucketName, customPolicyText);
         log.info("创建桶完毕，Bucket：{}", bucketName);
     }
 
     @Override
     public void removeBucket(@NonNull String bucketName) {
-        amazonS3.deleteBucket(bucketName);
+        fileStorage.deleteBucket(bucketName);
     }
 
     @Override
@@ -176,7 +176,7 @@ public class SysFileInfoServiceImpl extends ServiceImpl<SysFileInfoMapper, SysFi
     @Override
     public ResponseEntity<InputStreamResource> getFileInputStreamById(@NonNull Long id) {
         SysFileInfo fileInfo = getFileInfoByIdThrowExceptionIfNotFound(id);
-        S3Object s3Object = amazonS3.getObject(fileInfo.getS3BucketName(), fileInfo.getS3Key());
+        S3Object s3Object = fileStorage.getObject(fileInfo.getS3BucketName(), fileInfo.getS3Key());
         return ResponseEntity.ok()
                 .contentType(MediaType.valueOf(fileInfo.getContentType()))
                 .body(new InputStreamResource(s3Object.getObjectContent()));
@@ -185,7 +185,7 @@ public class SysFileInfoServiceImpl extends ServiceImpl<SysFileInfoMapper, SysFi
     @Override
     public ResponseEntity<InputStreamResource> getFileInputStreamByBucketAndKey(@NonNull String bucketName, @NonNull String s3Key, boolean inline) {
         // 与其它服务同款：经带鉴权的 S3 客户端读取，不走匿名 HTTP，不依赖桶的匿名读策略
-        S3Object s3Object = amazonS3.getObject(bucketName, s3Key);
+        S3Object s3Object = fileStorage.getObject(bucketName, s3Key);
         ObjectMetadata metadata = s3Object.getObjectMetadata();
 
         HttpHeaders headers = new HttpHeaders();
@@ -209,7 +209,7 @@ public class SysFileInfoServiceImpl extends ServiceImpl<SysFileInfoMapper, SysFi
     @Override
     public ResponseEntity<byte[]> getFileByteArrayById(@NonNull Long id) {
         SysFileInfo fileInfo = getFileInfoByIdThrowExceptionIfNotFound(id);
-        S3Object s3Object = amazonS3.getObject(fileInfo.getS3BucketName(), fileInfo.getS3Key());
+        S3Object s3Object = fileStorage.getObject(fileInfo.getS3BucketName(), fileInfo.getS3Key());
 
         ResponseEntity<byte[]> entity = null;
         HttpHeaders headers = new HttpHeaders();
@@ -273,7 +273,7 @@ public class SysFileInfoServiceImpl extends ServiceImpl<SysFileInfoMapper, SysFi
         ObjectMetadata objectMetadata = new ObjectMetadata();
         objectMetadata.setContentLength(contentLength);
         objectMetadata.setContentType(contentType);
-        amazonS3.putObject(bucketName, key, file.getInputStream(), objectMetadata);
+        fileStorage.putObject(bucketName, key, file.getInputStream(), objectMetadata);
 
         return fileResult;
     }
@@ -282,8 +282,8 @@ public class SysFileInfoServiceImpl extends ServiceImpl<SysFileInfoMapper, SysFi
     public void deleteFileById(@NonNull Long id) {
         SysFileInfo fileInfo = getFileInfoByIdThrowExceptionIfNotFound(id);
         this.baseMapper.deleteById(id);
-        if (amazonS3.doesObjectExist(fileInfo.getS3BucketName(), fileInfo.getS3Key())) {
-            amazonS3.deleteObject(fileInfo.getS3BucketName(), fileInfo.getS3Key());
+        if (fileStorage.doesObjectExist(fileInfo.getS3BucketName(), fileInfo.getS3Key())) {
+            fileStorage.deleteObject(fileInfo.getS3BucketName(), fileInfo.getS3Key());
         }
     }
 

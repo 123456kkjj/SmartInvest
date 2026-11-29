@@ -12,6 +12,16 @@ const service = axios.create({
 })
 let reqUrl = null
 let needStopTip = false // 防止重复推送错误提醒
+const isPersonalEdition = process.env.VUE_APP_EDITION === 'personal'
+
+// 个人版没有登录概念：token 失效时清掉旧 token 并重新走自动登录，
+// 不展示“登录失效”，也不能跳到企业版登录页。
+const recoverPersonalSession = () => {
+  removeLoginInfo()
+  if (typeof window !== 'undefined' && !window.location.hash.includes('/activate')) {
+    window.location.reload()
+  }
+}
 
 service.interceptors.request.use(
   (config?: AxiosRequestConfig) => {
@@ -36,9 +46,13 @@ service.interceptors.response.use((res: AxiosResponse) => {
     return res
   }else{
     if(res.data.code == '401'){
-      ElNotification({ title: '异常', message: '登录失效，请重新登录', type: 'warning' })
-      removeLoginInfo()
-      router.replace('/login')
+      if (isPersonalEdition && !String(reqUrl).includes('auto-login')) {
+        recoverPersonalSession()
+      } else {
+        ElNotification({ title: '异常', message: '登录失效，请重新登录', type: 'warning' })
+        removeLoginInfo()
+        router.replace('/login')
+      }
     // } else if (res.data.code != 200) {
     //   alertMsg({ message: res.data.msg ||
     //      res.data.code })
@@ -57,13 +71,22 @@ service.interceptors.response.use((res: AxiosResponse) => {
       }
     }else if(error.response.status == 401 ||
       (error.response.data && error.response.data.msg == '访问令牌不合法') ){
-      removeLoginInfo()
-      router.replace('/login')
+      if (isPersonalEdition && !String(reqUrl).includes('auto-login')) {
+        recoverPersonalSession()
+      } else {
+        removeLoginInfo()
+        router.replace('/login')
+      }
     }else if(error.response.status != 200){
+      // 错误上报接口自身失败时静默，避免 404 -> 全局上报 -> 再 404 的循环
+      if (reqUrl && String(reqUrl).includes('viewLog')) {
+        return Promise.reject(error)
+      }
       if(reqUrl.includes('/captcha')){
         alertMsg({ message: '验证码出错', duration: 5*1000 })
       }else{
-        alertMsg({ message: error.response.data.msg })
+        const data = error.response.data
+        alertMsg({ message: (data && (data.msg || data.message)) || '请求失败' })
       }
     }
     return Promise.reject(error)

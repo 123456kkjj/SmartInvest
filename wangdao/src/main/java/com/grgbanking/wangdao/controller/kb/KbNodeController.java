@@ -103,6 +103,17 @@ public class KbNodeController {
         return R.ok();
     }
 
+    @ApiOperation("个人版重建本地索引")
+    @PostMapping("/reindex")
+    public R<String> reindex() {
+        try {
+            int count = kbNodeService.reindexLocal();
+            return R.ok("已提交 " + count + " 个文件重建索引");
+        } catch (Exception e) {
+            return R.fail(e.getMessage());
+        }
+    }
+
     /**
      * 上传类型限制（与Dify支持格式保持一致）
      */

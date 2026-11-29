@@ -13,7 +13,7 @@
         SELECT
         wt.id AS templateId,
         GROUP_CONCAT(DISTINCT sub_c.id) AS templateClassificationIds,
-        GROUP_CONCAT(DISTINCT CONCAT(parent_c.classification_name, '-', sub_c.classification_name) SEPARATOR ',') AS templateClassificationNames,
+        GROUP_CONCAT(DISTINCT parent_c.classification_name || '-' || sub_c.classification_name) AS templateClassificationNames,
         wt.template_name as templateName,
         wt.file_id as fileId,
         wt.preview_pic_url as previewPicUrl,
@@ -27,7 +27,7 @@
                 AND sub_c.id = #{req.subClassificationId}
             </if>
             <if test="req.keyword != null and req.keyword != ''">
-                AND wt.template_name LIKE CONCAT('%', #{req.keyword}, '%')
+                AND wt.template_name LIKE '%' || #{req.keyword} || '%'
             </if>
             <if test="req.classificationId != null">
                 AND parent_c.id = #{req.classificationId}
@@ -66,7 +66,7 @@
         LEFT JOIN write_classification c2 ON c1.parent_id = c2.id
         <where>
             <if test="req.keyword != null and req.keyword != ''">
-                AND t.template_name LIKE CONCAT('%', #{req.keyword}, '%')
+                AND t.template_name LIKE '%' || #{req.keyword} || '%'
             </if>
             <if test="req.subClassificationId != null">
                 AND c1.id = #{req.subClassificationId}

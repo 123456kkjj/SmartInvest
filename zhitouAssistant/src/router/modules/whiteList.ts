@@ -1,10 +1,8 @@
-const _import = file => () => import('@/views/' + file + '.vue')
-
 export default [
     {
         path: '/:pathMatch(.*)*',
         name: '404',
-        component: _import('layout/components/404'),
+        component: () => import('@/views/layout/components/404.vue'),
         hidden: true,
         meta: {
             title: '404',
@@ -13,7 +11,7 @@ export default [
     {
         name: 'activate',
         path: '/activate',
-        component: _import('license/Activate'),
+        component: () => import('@/views/license/Activate.vue'),
         meta: {
             title: '软件激活',
         }
@@ -21,7 +19,7 @@ export default [
     {
         name: 'autoLogin',
         path: '/autoLogin',
-        component:  _import('autoLogin/index'),
+        component: () => import('@/views/autoLogin/index.vue'),
         meta: {
             title: '登陆',
         }
@@ -30,7 +28,7 @@ export default [
     {
         name: 'docEditorDebug',
         path: '/docEditorDebug',
-        component: _import('aiDoc/docEditor/index'),
+        component: () => import('@/views/aiDoc/docEditor/index.vue'),
         hidden: true,
         meta: {
             title: '标书智写-预览',

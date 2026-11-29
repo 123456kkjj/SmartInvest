@@ -617,7 +617,7 @@ export default defineComponent({
                 },
                 config: {
                     header: DifyWriteApiKey,
-                    url: '/v1/chat-messages',
+                    url: '/api/v1/chat-messages',
                     method: 'post',
                     body: {
                         "response_mode": "streaming",
@@ -711,7 +711,7 @@ export default defineComponent({
                 },
                 config: {
                     header: DifyWriteApiKey,
-                    url: '/v1/chat-messages',
+                    url: '/api/v1/chat-messages',
                     method: 'post',
                     body: {
                         "response_mode": "streaming",
@@ -798,7 +798,7 @@ export default defineComponent({
                 },
                 config: {
                     header: DifyWriteApiKey,
-                    url: '/v1/chat-messages',
+                    url: '/api/v1/chat-messages',
                     method: 'post',
                     body: {
                         "response_mode": "streaming",
@@ -2315,13 +2315,20 @@ export default defineComponent({
             }
             console.log('标书生成请求----', JSON.parse(JSON.stringify(reqBody)))
             return new Promise<boolean>((resolve) => {
+                let settled = false
+                let watchdog: any = null
                 const done = (ok: boolean, msg = '') => {
+                    if (settled) return
+                    settled = true
+                    if (watchdog) clearTimeout(watchdog)
                     if (manageGenKey) {
                         state.page.genKey = ''
                         if (msg) ElMessage.warning(msg)
                     }
                     resolve(ok)
                 }
+                // 兜底：超过 5 分钟仍未结束则自动解除“生成中”，避免永久卡住
+                watchdog = setTimeout(() => done(false, '生成超时，请重试'), 300000)
                 chatMessages({
                     onStart: async () => {},
                     onPending: async () => {},
@@ -2353,7 +2360,7 @@ export default defineComponent({
                         console.error('标书生成失败----', err)
                         done(false, err?.body ? `生成失败：${err.body}` : '网络繁忙，请稍后重试')
                     },
-                    onClose: () => {},
+                    onClose: () => done(false, ''),
                     config: {
                         header: DifyWriteApiKey,
                         url: 'v1/workflows/run',
@@ -3219,13 +3226,20 @@ export default defineComponent({
             }
             console.log('模板填充请求----', JSON.parse(JSON.stringify(reqBody)))
             return new Promise<boolean>((resolve) => {
+                let settled = false
+                let watchdog: any = null
                 const done = (ok: boolean, msg = '') => {
+                    if (settled) return
+                    settled = true
+                    if (watchdog) clearTimeout(watchdog)
                     if (manageGenKey) {
                         state.page.genKey = ''
                         if (msg) ElMessage.warning(msg)
                     }
                     resolve(ok)
                 }
+                // 兜底：超过 5 分钟仍未结束则自动解除“生成中”，避免永久卡住
+                watchdog = setTimeout(() => done(false, '生成超时，请重试'), 300000)
                 chatMessages({
                     onStart: async () => {},
                     onPending: async () => {},
@@ -3254,7 +3268,7 @@ export default defineComponent({
                         console.error('模板填充失败----', err)
                         done(false, err?.body ? `抽取失败：${err.body}` : '网络繁忙，请稍后重试')
                     },
-                    onClose: () => {},
+                    onClose: () => done(false, ''),
                     config: {
                         header: DifyFillApiKey,
                         url: 'v1/workflows/run',

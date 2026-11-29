@@ -95,8 +95,15 @@ public class WriteSentenceServiceImpl extends ServiceImpl<WriteSentenceMapper, W
     public static final String SENTENCE_COLLECTION_NAME = "write_sentence_collection";
 
 
+    @org.springframework.beans.factory.annotation.Value("${milvus.enabled:true}")
+    private boolean milvusEnabled;
+
     @PostConstruct
     public void initCollection() {
+        if (!milvusEnabled) {
+            log.info("[Milvus] disabled, skip sentence collection init");
+            return;
+        }
         // 1.检查 collection是否存在，不存在则创建
         try {
             boolean hasCollection = milvusService.hasCollection(SENTENCE_COLLECTION_NAME);
